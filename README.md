@@ -61,4 +61,4 @@ GitHub runs all tests on every push, among them both Plasma packages in a real P
 
 MIT, code and drawings. The drawings are made from scratch; photos of the clocks were used to measure and compare, not traced.
 The lettering on the plate and the degree scale is drawn with Cinzel. The demo page uses
-Grenze Gotisch and Alegreya Sans. All three fonts are under the SIL Open Font License (`web/fonts/`).
+Grenze Gotisch and Alegreya Sans. All three fonts are under the SIL Open Font License; the two of the page lie in `web/fonts/`.
