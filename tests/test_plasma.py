@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+# === CONTEXT ===
+# Purpose:     Checks the Plasma packages without Plasma: every setting exists in all three places, the wallpaper runs
+#              when the private KDE modules are missing, Qt's own JavaScript handles time zones as expected, and the
+#              picture equals the one of the web renderer.
+# Decisions:   Only WallpaperItem is replaced by a stand-in. The real modules are tested by tests/session.sh.
+# Constraints: PySide6 and an OpenGL driver (software Mesa works). Run plasma/install.sh --pack before.
+# Usage:       TZ=Europe/Berlin python3 tests/test_plasma.py [web.png]     web.png from tests/web_picture.mjs
+# === END CONTEXT ===
+import pathlib, re, sys, tempfile, time
+import xml.etree.ElementTree as ET
+from PySide6.QtCore import QUrl, qInstallMessageHandler
+from PySide6.QtGui import QGuiApplication, QImage
+from PySide6.QtQuick import QQuickView
+
+out = pathlib.Path(__file__).parent.parent / "plasma/out"
+kinds = {"Int": int, "Bool": lambda v: v == "true"}
+def settings(kind, page):
+    c = out / kind / "contents"
+    entries = [e for e in ET.parse(c / "config/main.xml").iter() if e.tag.endswith("entry")]
+    found = {e.get("name"): kinds[e.get("type")](next(x.text for x in e if x.tag.endswith("default"))) for e in entries}
+    main, config = (c / "ui/main.qml").read_text(), (c / f"ui/{page}.qml").read_text()
+    assert set(found) == set(re.findall(r"configuration\.([A-Z]\w+)", main)) == set(re.findall(r"cfg_(\w+)[:\n]", config)), kind
+    return found
+defaults = settings("wallpaper", "config"); settings("widget", "configGeneral")
+print("settings ok")
+
+messages = []
+qInstallMessageHandler(lambda t, c, m: messages.append(m))
+app = QGuiApplication(sys.argv[:1])
+def show(url, w, h, props, paths=()):
+    v = QQuickView(); v.setResizeMode(QQuickView.SizeRootObjectToView); v.resize(w, h)
+    for p in paths: v.engine().addImportPath(p)
+    v.setInitialProperties(props); v.setSource(QUrl.fromLocalFile(str(url))); v.show()
+    return v
+def clock(item): return item if item.property("ready") is not None else next((p for c in item.childItems() if (p := clock(c))), None)
+def wait(v):
+    end = time.time() + 60
+    while time.time() < end and not (v.rootObject() and (c := clock(v.rootObject())) and c.property("ready")): app.processEvents(); time.sleep(.005)
+    assert v.rootObject() and clock(v.rootObject()).property("ready"), messages
+    return clock(v.rootObject())
+
+stubs = tempfile.TemporaryDirectory(); d = pathlib.Path(stubs.name) / "org/kde/plasma/plasmoid"; d.mkdir(parents=True)
+(d / "qmldir").write_text("module org.kde.plasma.plasmoid\nWallpaperItem 1.0 WallpaperItem.qml\n")
+(d / "WallpaperItem.qml").write_text("import QtQuick\nItem { property var configuration }\n")
+(d.parent / "Desktop.qml").write_text(f'''import QtQuick
+Item {{ property rect screenGeometry: Qt.rect(0, 0, 480, 270); property var configuration
+    Loader {{ anchors.fill: parent; Component.onCompleted: setSource("{(out / "wallpaper/contents/ui/main.qml").resolve().as_uri()}", {{ configuration: parent.configuration, parent: parent }}) }} }}''')
+v = show(d.parent / "Desktop.qml", 480, 270, {"configuration": defaults}, [stubs.name]); c = wait(v)
+missing = [m for m in messages if "is not installed" in m]
+assert any("battery" in m for m in missing) and any("taskmanager" in m for m in missing), messages
+assert not [m for m in messages if m not in missing and "unavailable" not in m], messages
+assert c.property("interval") == 5000 and not c.property("paused") and c.property("dim")
+print("wallpaper runs without the private KDE modules"); v.close(); messages.clear()
+
+view = out / "wallpaper/contents/ui/ClockView.qml"
+v = show(view, 600, 600, {"fixedTime": 1791191400000.0, "size": 0.98}); c = wait(v)      # 5 October 2026, 11:10 in Berlin
+def angle(part): return next(l["angle"] for l in c.property("layers").toVariant() if l.get("part") == part)
+assert abs(angle("numerals") + 15) < .01 and abs(angle("sunArm") + 27.5) < .01, "summer time"
+v.grabWindow(); img = v.grabWindow().convertToFormat(QImage.Format_RGB888)
+c.setProperty("fixedTime", 1798366200000.0)                                                # 27 December 2026, 11:10
+assert abs(angle("numerals")) < .01 and abs(angle("sunArm") + 12.5) < .01, "winter time"
+print("time zones ok")
+if len(sys.argv) > 1:
+    web = QImage(sys.argv[1]).convertToFormat(QImage.Format_RGB888); assert web.size() == img.size()
+    a, b = bytes(web.constBits()), bytes(img.constBits()); diff = sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+    print(f"mean difference to the web picture: {diff:.2f} of 255"); assert diff < 4
+v.close()
+w = show(out / "widget/contents/ui/ClockView.qml", 300, 300, {"wall": False, "size": 0.98}); wait(w)
+assert w.grabWindow().pixelColor(3, 3).rgb() == w.color().rgb(), "corner of the widget is not transparent"
+assert not messages, messages
+print("widget ok")

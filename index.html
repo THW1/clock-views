@@ -2,21 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Clock Views look test</title>
-<meta name="claude:search" content="Look test for two astronomical clocks drawn in relief: the Prague dial, running, with gold numerals, zodiac ring, Sun and Moon on a stone wall, and one carved sign of the Rostock clock, a crayfish on oak. Sliders for time and date move the hands, the light and the shadows.">
+<title>Clock Views</title>
+<meta name="claude:search" content="Demonstration of two astronomical clocks drawn in relief: the Prague dial, running, with gold numerals, zodiac ring, Sun and Moon on a stone wall, and one carved sign of the Rostock clock, a crayfish on oak. Sliders for time and date move the hands, the light and the shadows.">
 <meta name="viewport" content="width=device-width">
 <!--
 === CONTEXT ===
-Purpose:     Preview page for the look test: Prague dial and one Rostock carving under moving light.
+Purpose:     Demonstration page: Prague dial and one Rostock carving under moving light.
 Decisions:   The page takes its background from the edge of the picture, so wall and page change colour together
              through the day. The wall fills the width of the page. Follows the system time until a slider is touched.
-Constraints: Needs a web server (ES modules, fetch): python3 -m http.server.
+Constraints: Needs a web server (ES modules, fetch): python3 -m http.server. Served by GitHub Pages from the root of
+             main, hence no build step and only relative paths. Loads nothing from other hosts (fonts included).
 Related:     core/scene.mjs, web/render.mjs, core/prague.mjs
 === END CONTEXT ===
 -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze+Gotisch:wght@600&display=swap">
 <style>
+@font-face{font-family:"Grenze Gotisch";font-weight:600;src:url(web/fonts/grenze-gotisch-latin-600-normal.woff2)}
+@font-face{font-family:"Alegreya Sans";font-weight:400;src:url(web/fonts/alegreya-sans-latin-400-normal.woff2)}
+@font-face{font-family:"Alegreya Sans";font-weight:700;src:url(web/fonts/alegreya-sans-latin-700-normal.woff2)}
 :root{color-scheme:light;--gold:#e9bf62;--dark:#1d1a16}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#1d1a16;color:var(--dark);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
@@ -52,8 +54,9 @@ button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
 </section>
 <section id="s2">
   <h2>Rostock, the sign Cancer</h2>
+  <p>A first piece of the next clock.</p>
   <canvas id="rostock" role="img" aria-label="Carved crayfish on oak, with degree scale and gold hour numerals"></canvas>
-  <p>Drawn from scratch. Compare with the originals: <a href="https://commons.wikimedia.org/wiki/File:Prag,_Altst%C3%A4dter_Rathaus,_Astronomische_Uhr_--_2019_--_6591.jpg">Prague photo</a>, <a href="https://commons.wikimedia.org/wiki/File:Astronomische_Uhr_St._Marien%E2%80%93Kirche_Rostock.jpg">Rostock photo</a>.</p>
+  <p>Drawn from scratch. Compare with the originals: <a href="https://commons.wikimedia.org/wiki/File:Prag,_Altst%C3%A4dter_Rathaus,_Astronomische_Uhr_--_2019_--_6591.jpg">Prague photo</a>, <a href="https://commons.wikimedia.org/wiki/File:Astronomische_Uhr_St._Marien%E2%80%93Kirche_Rostock.jpg">Rostock photo</a>. Also as wallpaper, lock screen and widget for KDE Plasma: <a href="https://github.com/THW1/clock-views">code and installation</a>.</p>
 </section>
 <div id="bar">
   <label for="time"><span id="t1">Time</span><input id="time" type="range" min="0" max="1439" step="1"></label>

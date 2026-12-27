@@ -1,0 +1,54 @@
+# === CONTEXT ===
+# Purpose:     Runs all tests on every push: angles, web picture against Qt picture, and both Plasma packages in a real Plasma.
+# Decisions:   The Plasma job runs in a Fedora container, the system the clock is made for.
+# Constraints: No GPU there, so everything draws with software OpenGL.
+# Related:     tests/core.test.mjs, tests/web_picture.mjs, tests/test_plasma.py, tests/session.sh
+# === END CONTEXT ===
+name: Tests
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  TZ: Europe/Berlin
+  LIBGL_ALWAYS_SOFTWARE: 1
+
+jobs:
+  picture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: { QSG_RHI_BACKEND: opengl, QT_QPA_PLATFORM: xcb }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: node tests/web_picture.mjs /tmp/web.png 2026-10-05T09:10Z 600
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends xvfb libegl1 libgl1 libgl1-mesa-dri libopengl0 libxkbcommon-x11-0 \
+              libdbus-1-3 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+              libxcb-xinerama0 libxcb-xkb1 fonts-dejavu-core
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q PySide6-Essentials
+      - run: plasma/install.sh --pack
+      - run: xvfb-run -a -s "-screen 0 1280x1024x24" /tmp/venv/bin/python tests/test_plasma.py /tmp/web.png
+
+  plasma:
+    runs-on: ubuntu-24.04
+    container: fedora:45
+    timeout-minutes: 30
+    steps:
+      - run: |
+          dnf install -yq --setopt=install_weak_deps=False git plasma-desktop plasma-workspace kwin kscreenlocker powerdevil kf6-kpackage \
+              qt6-qtimageformats python3-dbusmock python3-pyside6 mesa-dri-drivers dbus-daemon glib2 procps-ng libcap util-linux dejavu-sans-fonts findutils
+          rpm -q plasma-workspace kwin qt6-qtdeclarative qt6-qtimageformats
+          # The container does not grant this capability, and the kernel would refuse to start the file
+          setcap -r "$(readlink -f "$(command -v kwin_wayland)")" || true
+          useradd -m tester
+      - uses: actions/checkout@v7
+      - run: |
+          cp -r . /tmp/src && chown -R tester /tmp/src
+          su - tester -c "timeout 600 /tmp/src/tests/session.sh"

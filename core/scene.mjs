@@ -6,13 +6,14 @@
 //              Rostock hangs inside a church: window light that wanders with the hour, a lamp at night.
 // Invariants:  Sizes and heights are in plate radii and must match the canvas sizes in art/prague.js.
 //              Order in the list = order from the wall to the viewer.
-// Constraints: Also loaded by Plasma's QML engine: no generators, no flatMap, constants above their first use.
+// Constraints: Also loaded by Plasma's QML engine: no generators, no flatMap, no {...object}, constants above their first use.
 // Related:     core/prague.mjs (angles), art/prague.js (sizes); drawn by web/render.mjs and plasma/qml/ClockView.qml.
 // === END CONTEXT ===
 import { sunOnWall, ECLIPTIC } from './prague.mjs';
 
 export const PRAGUE = ['stone', 'moulding', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'];
-const U = 860, px = (w, h = w) => [w / U, h / U], arm = ([w, b, r]) => ({ size: [w, b + r], at: [0, (r - b) / 2] });
+const U = 860, px = (w, h = w) => [w / U, h / U];
+const arm = (part, [w, b, r], angle, lift) => ({ part, size: [w, b + r], at: [0, (r - b) / 2], angle, lift });
 
 const TILE = 2.8;
 /** Tiles of the wall that cover the view from [left, bottom] to [right, top]. */
@@ -23,18 +24,17 @@ export function stones([x0, y0], [x1, y1]) {
 }
 
 export function pragueLayers(p) {
-  const on = (r, a) => ({ angle: a, at: [0, r] });
   return [
     { part: 'moulding', size: px(2560), lift: 0.02 },
     { part: 'czechRing', size: px(2030), angle: p.czech, lift: 0.012 },
     { part: 'plate', size: px(1772) },
     { part: 'numerals', size: px(1772), angle: p.roman, lift: 0.008 },
-    { part: 'starArm', ...arm([0.13, 0.42, 0.97]), angle: p.zodiac, lift: 0.03 },
+    arm('starArm', [0.13, 0.42, 0.97], p.zodiac, 0.03),
     { part: 'zodiacRing', size: px(1292), at: [-ECLIPTIC.off, 0], angle: p.zodiac, lift: 0.045 },
-    { part: 'moonArm', ...arm([0.1, 0.3, 0.86]), angle: p.moonArm, lift: 0.075 },
-    { ball: true, size: [0.115, 0.115], ...on(p.moonRadius, p.moonArm), phase: p.elongation, lift: 0.09 },
-    { part: 'sunArm', ...arm([0.16, 0.62, 1.16]), angle: p.hand, lift: 0.1 },
-    { part: 'sun', size: [0.25, 0.25], ...on(p.sunRadius, p.hand), lift: 0.115 },
+    arm('moonArm', [0.1, 0.3, 0.86], p.moonArm, 0.075),
+    { ball: true, size: [0.115, 0.115], at: [0, p.moonRadius], angle: p.moonArm, phase: p.elongation, lift: 0.09 },
+    arm('sunArm', [0.16, 0.62, 1.16], p.hand, 0.1),
+    { part: 'sun', size: [0.25, 0.25], at: [0, p.sunRadius], angle: p.hand, lift: 0.115 },
     { part: 'hub', size: px(90), lift: 0.12 },
   ];
 }

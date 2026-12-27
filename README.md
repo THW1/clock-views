@@ -2,14 +2,35 @@
 
 Famous astronomical clocks as running clocks for web pages and the KDE Plasma desktop: Prague first, then Rostock (St. Marien).
 
-**State: look test.** The Prague dial runs with real light and shadows; of Rostock there is one carved sign, the crayfish.
+**State:** the Prague dial runs on the web and in Plasma. Of Rostock there is one carved sign so far, the crayfish.
 
-## Look at it
+**Demo:** https://thw1.github.io/clock-views/
 
-    python3 -m http.server          # then open http://localhost:8000
+The demo has sliders for time and date, and a switch "Dim with the day": on, the light goes from morning to lantern; off, it
+stays bright day and night.
 
-The preview page has sliders for time and date, and a switch "Dim with the day": on, the light goes from morning to lantern;
-off, it stays bright day and night.
+## Install on KDE Plasma 6
+
+    sudo dnf install git qt6-qtimageformats
+    git clone https://github.com/THW1/clock-views && cd clock-views
+    plasma/install.sh                       # run again after "git pull" to update
+
+- **Background:** right-click the desktop > Desktop and Wallpaper > Wallpaper type "Clock Views"
+- **Lock screen:** System Settings > Screen Locking > Appearance, same wallpaper type. It has its own settings.
+  Test it safely with `/usr/libexec/kscreenlocker_greet --testing`
+- **Widget:** right-click the desktop > Add Widgets > "Prague Astronomical Clock"
+- **Remove:** `kpackagetool6 -t Plasma/Wallpaper -r io.github.thw1.clockviews` and
+  `kpackagetool6 -t Plasma/Applet -r io.github.thw1.clockviews.widget`
+
+If nothing changes after an update: `systemctl --user restart plasma-plasmashell`.
+
+| Setting | Meaning |
+|---|---|
+| Dim with the day | The light follows the day; off: always daylight |
+| Size | Wallpaper: size of the clock in percent of the screen height |
+| Place | Wallpaper: left, middle or right, for example to keep clear of the password field |
+
+The clock redraws every 5 seconds, every 20 on battery, and not at all behind a full-screen window.
 
 ## How the clock follows your time
 
@@ -22,15 +43,22 @@ off, it stays bright day and night.
     npm install
     npm test                        # sky and dial, among others against a dated photo of the clock
     npm run bake                    # redraw all parts (needs Chrome); or: node build/bake.mjs plate sun
+    npm run shaders                 # after changes in shader/ (needs qsb)
+    python3 -m http.server          # the demo page on http://localhost:8000
+
+GitHub runs all tests on every push, among them both Plasma packages in a real Plasma session on Fedora 45.
 
 | Directory | Content |
 |---|---|
-| `core/` | time to angles; plain ES modules, also meant for Plasma's QML |
+| `core/` | time to angles, order of the parts, direction of the light; plain ES modules for browser and QML |
 | `art/` | drawings of the parts, in relief |
 | `build/` | draws each part once into `web/parts/` |
-| `web/` | WebGL2 renderer, order of the parts, light |
+| `shader/` | lighting, shared by web and Plasma |
+| `web/` | WebGL2 renderer, pictures of the parts, fonts |
+| `plasma/` | wallpaper, widget, installer |
 
 ## Licence
 
 MIT, code and drawings. The drawings are made from scratch; photos of the clocks were used to measure and compare, not traced.
-The lettering on the plate and the degree scale is drawn with [Cinzel](https://fonts.google.com/specimen/Cinzel) (SIL Open Font License).
+The lettering on the plate and the degree scale is drawn with Cinzel. The demo page uses
+Grenze Gotisch and Alegreya Sans. All three fonts are under the SIL Open Font License (`web/fonts/`).
