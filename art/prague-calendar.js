@@ -10,7 +10,7 @@
 // Invariants:  Edge of the plate = 1. Everything on it is placed with onDisc() and ofMonth() of core/prague-calendar.mjs, feet of the
 //              pictures to the middle. Writing runs outwards; numbers and letters stand upright at the top, under the pointer.
 //              Lattice between months where the year begins and then every second gap, dots in the others.
-// Related:     core/prague-calendar.mjs (content, angles), core/scene.mjs (sizes and places)
+// Related:     core/prague-calendar.mjs (content, angles), core/scene.mjs (sizes and places); art/prague-show.js uses niches, leaves, person
 // === END CONTEXT ===
 import { Relief, ring, paint, hex, fbm, limb, noise } from './relief.js';
 import { blob, poly, oval, line, bend } from './carve.js';
@@ -130,29 +130,33 @@ export function manesPointer() {               // fork of iron, held at the top,
 }
 
 // ---- the stone around it
-const SAND = hex('#675b4a'), old = (x, y) => { const f = 0.42 + 0.5 * fbm(x / 160, y / 90, 4) + 0.45 * fbm(x / 13, y / 11, 4); return SAND.map(v => v * f); };
+export const SAND = hex('#675b4a'), old = (x, y) => { const f = 0.42 + 0.5 * fbm(x / 160, y / 90, 4) + 0.45 * fbm(x / 13, y / 11, 4); return SAND.map(v => v * f); };
+/** Pillars left and right with a niche for each of the people: console, column below, canopy above. up = height of the row. */
+export function niches({ R, X, Y, box, form, stone, roll }, { people, shafts, near, far, low, high, up = 0 }) {
+  for (const s of [-1, 1]) {
+    R.add(box(...(s < 0 ? [-far, low, -near, high] : [near, low, far, high])), stone(9, 9, { z: 1 }));
+    for (const u of shafts) R.add(form([s * u - 0.028, high], [s * u + 0.028, high], [s * u + 0.028, low], [s * u - 0.028, low]), roll(26, 22, { z: 6 })).add(form([s * u - 0.012, high], [s * u + 0.012, high], [s * u + 0.012, low], [s * u - 0.012, low]), roll(20, 10, { z: 26 }));
+    for (const u of people) { const e = s * u;
+      R.add(form([e - 0.05, up - 0.5], [e + 0.05, up - 0.5], [e + 0.055, low], [e - 0.055, low]), roll(40, 40, { z: 6 })).add(form([e - 0.022, up - 0.5], [e + 0.022, up - 0.5], [e + 0.024, low], [e - 0.024, low]), roll(18, 18, { z: 40 }));
+      R.add(form([e - 0.15, up - 0.3], [e + 0.15, up - 0.3], [e + 0.14, up - 0.35], [e + 0.1, up - 0.42], [e + 0.062, up - 0.56], [e - 0.062, up - 0.56], [e - 0.1, up - 0.42], [e - 0.14, up - 0.35]), roll(52, 46, { z: 14 })).add(box(e - 0.165, up - 0.325, e + 0.165, up - 0.285), stone(16, 10, { z: 52 })).add(box(e - 0.085, up - 0.5, e + 0.085, up - 0.47), roll(18, 12, { z: 52 }));
+      leaves(R, [[e - 0.075, -0.4, 0.62, 200], [e + 0.075, -0.4, 0.62, 160], [e, -0.41, 0.7, 180]].map(([a, b, k, t]) => [X(a), Y(up + b), k, t]), 62);
+      // canopy: two pointed arches under a crown of tracery
+      R.add(form([e - 0.17, up + 0.98], [e - 0.17, up + 1.24], [e + 0.17, up + 1.24], [e + 0.17, up + 0.98]), stone(24, 14, { z: 26 }));
+      R.add(x => { for (const t of [-1, 1]) { const m = X(e + t * 0.085), y = Y(up + 0.98), w = 0.068 * U; x.beginPath(); x.moveTo(m - w, y + 12); x.quadraticCurveTo(m - w, y - 0.09 * U, m, y - 0.125 * U); x.quadraticCurveTo(m + w, y - 0.09 * U, m + w, y + 12); x.fill(); } }, { h: -16, bevel: 12, color: (x, y) => old(x, y).map(v => v * 0.35) });
+      for (const t of [-1, 1]) R.add(x => { const m = X(e + t * 0.085), y = Y(up + 0.93), w = 0.08 * U; limb(x, [...bend([m - w, y, 7], [m - w, y - 0.13 * U], [m, y - 0.2 * U, 6]), ...bend([m, y - 0.2 * U, 6], [m + w, y - 0.13 * U], [m + w, y, 7])]); }, roll(22, 9, { z: 44 })).add(oval(X(e + t * 0.165), Y(up + 0.925), 13, 17), roll(22, 14, { z: 40 }));
+      R.add(x => { x.lineWidth = 8; for (const t of [-1, 0, 1]) { x.beginPath(); x.arc(X(e + t * 0.105), Y(up + 1.19), 0.036 * U, 0, 7); x.stroke(); } }, roll(16, 5, { z: 48 })).add(box(e - 0.18, up + 1.235, e + 0.18, up + 1.265), roll(22, 13, { z: 44 }));
+      leaves(R, [-0.14, -0.07, 0, 0.07, 0.14].map((t, i) => [X(e + t), Y(up + 1.285), 0.5, (i - 2) * 14]), 56);
+      R.add(form([e - 0.045, up + 1.28], [e + 0.045, up + 1.28], [e + 0.018, high], [e - 0.018, high]), roll(30, 24, { z: 12 }));
+    }
+  }
+}
 export function manesFrame() {
   const W = 3354, H = 2752, X = x => W / 2 + x * U, Y = y => H / 2 - y * U, R = new Relief(W, H), c = X(0), d = Y(0), at = (r, a) => [c + r * U * Math.sin(a * D), d - r * U * Math.cos(a * D)];
   const box = (x0, y0, x1, y1) => x => x.fillRect(X(x0), Y(y1), (x1 - x0) * U, (y1 - y0) * U), form = (...p) => x => { x.beginPath(); p.forEach(([u, v]) => x.lineTo(X(u), Y(v))); x.closePath(); x.fill(); };
   const stone = (h, bevel, o = {}) => ({ h, bevel, color: old, rough: 3, grain: 36, z: 0, level: true, ...o }), roll = (h, bevel, o = {}) => stone(h, bevel, { profile: 'round', ...o });
   const hole = f => x => { f(x); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(c, d, 1.0 * U, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over'; };
   R.add(hole(box(-1.17, -1.3, 1.17, 1.6)), stone(10, 10));
-  for (const s of [-1, 1]) {                   // pillars with a niche for everyone
-    R.add(box(...(s < 0 ? [-1.86, -1.6, -1.1, 1.6] : [1.1, -1.6, 1.86, 1.6])), stone(9, 9, { z: 1 }));
-    for (const u of [1.13, 1.49, 1.83]) R.add(form([s * u - 0.028, 1.6], [s * u + 0.028, 1.6], [s * u + 0.028, -1.6], [s * u - 0.028, -1.6]), roll(26, 22, { z: 6 })).add(form([s * u - 0.012, 1.6], [s * u + 0.012, 1.6], [s * u + 0.012, -1.6], [s * u - 0.012, -1.6]), roll(20, 10, { z: 26 }));
-    for (const u of [1.32, 1.66]) { const e = s * u;
-      R.add(form([e - 0.05, -0.5], [e + 0.05, -0.5], [e + 0.055, -1.6], [e - 0.055, -1.6]), roll(40, 40, { z: 6 })).add(form([e - 0.022, -0.5], [e + 0.022, -0.5], [e + 0.024, -1.6], [e - 0.024, -1.6]), roll(18, 18, { z: 40 }));
-      R.add(form([e - 0.15, -0.3], [e + 0.15, -0.3], [e + 0.14, -0.35], [e + 0.1, -0.42], [e + 0.062, -0.56], [e - 0.062, -0.56], [e - 0.1, -0.42], [e - 0.14, -0.35]), roll(52, 46, { z: 14 })).add(box(e - 0.165, -0.325, e + 0.165, -0.285), stone(16, 10, { z: 52 })).add(box(e - 0.085, -0.5, e + 0.085, -0.47), roll(18, 12, { z: 52 }));
-      leaves(R, [[e - 0.075, -0.4, 0.62, 200], [e + 0.075, -0.4, 0.62, 160], [e, -0.41, 0.7, 180]].map(([a, b, k, t]) => [X(a), Y(b), k, t]), 62);
-      // canopy: two pointed arches under a crown of tracery
-      R.add(form([e - 0.17, 0.98], [e - 0.17, 1.24], [e + 0.17, 1.24], [e + 0.17, 0.98]), stone(24, 14, { z: 26 }));
-      R.add(x => { for (const t of [-1, 1]) { const m = X(e + t * 0.085), y = Y(0.98), w = 0.068 * U; x.beginPath(); x.moveTo(m - w, y + 12); x.quadraticCurveTo(m - w, y - 0.09 * U, m, y - 0.125 * U); x.quadraticCurveTo(m + w, y - 0.09 * U, m + w, y + 12); x.fill(); } }, { h: -16, bevel: 12, color: (x, y) => old(x, y).map(v => v * 0.35) });
-      for (const t of [-1, 1]) R.add(x => { const m = X(e + t * 0.085), y = Y(0.93), w = 0.08 * U; limb(x, [...bend([m - w, y, 7], [m - w, y - 0.13 * U], [m, y - 0.2 * U, 6]), ...bend([m, y - 0.2 * U, 6], [m + w, y - 0.13 * U], [m + w, y, 7])]); }, roll(22, 9, { z: 44 })).add(oval(X(e + t * 0.165), Y(0.925), 13, 17), roll(22, 14, { z: 40 }));
-      R.add(x => { x.lineWidth = 8; for (const t of [-1, 0, 1]) { x.beginPath(); x.arc(X(e + t * 0.105), Y(1.19), 0.036 * U, 0, 7); x.stroke(); } }, roll(16, 5, { z: 48 })).add(box(e - 0.18, 1.235, e + 0.18, 1.265), roll(22, 13, { z: 44 }));
-      leaves(R, [-0.14, -0.07, 0, 0.07, 0.14].map((t, i) => [X(e + t), Y(1.285), 0.5, (i - 2) * 14]), 56);
-      R.add(form([e - 0.045, 1.28], [e + 0.045, 1.28], [e + 0.018, 1.6], [e - 0.018, 1.6]), roll(30, 24, { z: 12 }));
-    }
-  }
+  niches({ R, X, Y, box, form, stone, roll }, { people: [1.32, 1.66], shafts: [1.13, 1.49, 1.83], near: 1.1, far: 1.86, low: -1.6, high: 1.6 });
   // mouldings, branch in the hollow
   R.add(x => ring(x, c, d, 1.235 * U, 1.0 * U), stone(12, 14, { z: 16 }));
   R.add(x => ring(x, c, d, 1.24 * U, 1.18 * U), roll(38, 0.03 * U, { z: 24 })).add(x => ring(x, c, d, 1.262 * U, 1.235 * U), roll(20, 0.013 * U, { z: 24 })).add(x => ring(x, c, d, 1.052 * U, 1.0 * U), roll(30, 0.026 * U, { z: 20 }));
@@ -172,18 +176,18 @@ export function manesFrame() {
   return R.finish({ hollow: 0.045, wide: 18, worn: hex('#a9987b'), wear: 0.18 });
 }
 /** Thick lobed leaves: [x, y, size, turn in degrees] in pixels. */
-function leaves(R, list, z) {
+export function leaves(R, list, z) {
   const each = f => x => { for (const [u, v, k, t] of list) { x.save(); x.translate(u, v); x.rotate(t * D); x.scale(k * U, k * U); f(x); x.restore(); } };
   R.add(each(x => { for (const [dx, dy, r, t] of [[0, -0.026, 0.026, 0], [-0.03, -0.006, 0.021, -0.8], [0.03, -0.006, 0.021, 0.8], [-0.02, 0.02, 0.017, -1.5], [0.02, 0.02, 0.017, 1.5]]) { x.beginPath(); x.ellipse(dx, dy, r * 0.75, r * 1.2, t, 0, 7); x.fill(); } }), { h: 30, bevel: 17, profile: 'round', z, level: true, color: (x, y) => SAND.map(v => v * (0.8 + 0.5 * fbm(x / 48, y / 48))), rough: 3, grain: 16 });
   R.cut(each(x => { x.lineWidth = 0.006; x.beginPath(); x.moveTo(0, 0.034); x.lineTo(0, -0.045); x.moveTo(0, 0.018); x.lineTo(-0.04, -0.016); x.moveTo(0, 0.018); x.lineTo(0.04, -0.016); x.stroke(); }), 12, 1.6, 0.3);
 }
 
 // ---- carved people beside the plate, painted wood. Feet at 0.9
-function person(w, h, up, f) {
+export function person(w, h, up, f) {
   const R = new Relief(w, h), q = 0.47 * U; f(new Painting(R, new DOMMatrix().translate(w / 2, h - 0.93 * q - up).scale(q), q, 'white', null, 1));
   return R.finish({ hollow: 0.045, wide: 9 });
 }
-const plinth = K => K.part(blob([-0.3, 0.84], [0, 0.8], [0.3, 0.84], [0.32, 0.96], [-0.32, 0.96]), 26, 0.06, 2, 'leaf');
+export const plinth = K => K.part(blob([-0.3, 0.84], [0, 0.8], [0.3, 0.84], [0.32, 0.96], [-0.32, 0.96]), 26, 0.06, 2, 'leaf');
 export const philosopher = () => person(516, 860, 8, K => {
   plinth(K); K.bare([0.06, 0.4], [0.1, 0.62], [0.12, 0.84], { z: 12 }).bare([-0.1, 0.36], [-0.14, 0.6], [-0.16, 0.84], { z: 16, toe: -1 });
   K.skirt([0, -0.1], 0.2, [-0.2, 0.2, 0.5], { color: 'leaf', z: 22, n: 4 }).torso([0, -0.54], [0, -0.04], { w: 0.24, v: 0.2, color: 'leaf', z: 26 });

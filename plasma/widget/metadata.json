@@ -8,7 +8,7 @@
         "Id": "io.github.thw1.clockviews.widget",
         "License": "MIT",
         "Name": "Astronomical Clock",
-        "Version": "0.5"
+        "Version": "0.6"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

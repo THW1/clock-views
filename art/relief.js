@@ -115,6 +115,9 @@ export class Relief {
     return this;
   }
 
+  /** Cut a hole. */
+  hole(draw) { const M = this.mask(draw); if (M) for (let y = 0; y < M.bh; y++) for (let x = 0; x < M.bw; x++) this.A[(y + M.y0) * this.w + x + M.x0] *= 1 - M.m[y * M.bw + x]; return this; }
+
   /** Lay a smaller relief on top, its corner at x0, y0. */
   stamp(o, x0, y0) {
     for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) {

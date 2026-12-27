@@ -19,8 +19,8 @@ Kirigami.FormLayout {
         id: clock
         Kirigami.FormData.label: "Clock:"
         textRole: "text"; valueRole: "value"
-        model: [{ text: "Prague, dial", value: "prague" }, { text: "Prague, calendar", value: "pragueCalendar" }, { text: "Prague, calendar, today close up", value: "pragueDay" },
-                 { text: "Rostock, dial", value: "rostock" },
+        model: [{ text: "Prague, dial", value: "prague" }, { text: "Prague, figures", value: "pragueShow" }, { text: "Prague, the whole clock", value: "pragueFront" }, { text: "Prague, calendar", value: "pragueCalendar" }, { text: "Prague, calendar, today close up", value: "pragueDay" },
+                 { text: "Rostock, dial", value: "rostock" }, { text: "Rostock, apostles", value: "rostockShow" },
                  { text: "Rostock, calendar", value: "calendar" }, { text: "Rostock, calendar, today close up", value: "day" }]
         currentIndex: Math.max(0, model.findIndex(c => c.value === root.cfg_Clock))
         onActivated: root.cfg_Clock = currentValue

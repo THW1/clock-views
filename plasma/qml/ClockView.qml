@@ -1,8 +1,8 @@
 // === CONTEXT ===
 // Purpose:     Draws one of the clocks in Plasma: the counterpart of web/render.mjs.
 // Decisions:   Plain QtQuick without Plasma imports, so that the tests can load it outside Plasma.
-//              One picture every few seconds: the fastest tip moves by a quarter of a pixel in that time. Rejected:
-//              animating every display frame.
+//              One picture every few seconds: the fastest tip moves by a quarter of a pixel in that time; 25 a second only
+//              while the figures move (pause() in core/show.mjs). Rejected: animating every display frame.
 //              The result is kept in a layer. Qt Quick repaints the whole window when anything in it changes
 //              (cursor of the lock screen, another widget); without the layer all parts were drawn again each time.
 //              Rejected: Qt WebEngine with the web page. The lock screen does not set it up, and it was reported to
@@ -11,12 +11,13 @@
 // Constraints: Needs the WebP plugin of Qt (Fedora: qt6-qtimageformats); without it a note is shown.
 //              Property names of the ShaderEffects = names in build/shaders.mjs.
 // Invariants:  Order in root.layers = drawing order; each shadow comes directly before its part.
-// Related:     core/scene.mjs (CLOCKS: parts, angles, light), plasma/install.sh puts the files side by side as imported here.
+// Related:     core/scene.mjs (CLOCKS: layers, light), core/show.mjs, plasma/install.sh puts the files side by side as imported here.
 // Tests:       tests/test_plasma.py
 // === END CONTEXT ===
 import QtQuick
 import QtQuick.Window
 import "../code/scene.mjs" as Scene
+import "../code/show.mjs" as Show
 
 Item {
     id: root
@@ -31,8 +32,9 @@ Item {
 
     readonly property var kind: Scene.CLOCKS[clock] ?? Scene.CLOCKS.prague
     readonly property real edge: wall ? kind.edge : kind.alone
-    readonly property real unit: Math.max(1, Math.min(width, height) * size / 2 / edge)    // pixels per plate radius
-    readonly property real cx: { const r = edge * unit; return width > 2 * r ? r + (width - 2 * r) * place : width / 2; }
+    readonly property real wide: wall ? kind.wide ?? edge : edge                            // half width with the figures beside the dial
+    readonly property real unit: Math.max(1, Math.min(Math.min(width, height) * size / 2 / edge, width / 2 / wide))    // pixels per plate radius
+    readonly property real cx: { const r = Math.max(edge, wide) * unit; return width > 2 * r ? r + (width - 2 * r) * place : width / 2; }
     readonly property real cy: height / 2
     // Pictures have 860 pixels per plate radius (times fine). Coarse steps, so that resizing a widget does not load them all the time
     readonly property real detail: Math.min(1, Math.ceil(unit * Screen.devicePixelRatio * 1.15 / 860 * 6) / 6)
@@ -45,7 +47,8 @@ Item {
     function refresh() {
         if (width < 1 || height < 1) return;
         Date.timeZoneUpdated();         // Qt keeps the time zone from the start of the program; the user may have travelled
-        const p = kind.pose(fixedTime > 0 ? fixedTime : Date.now()), parts = kind.layers(p);
+        const now = fixedTime > 0 ? fixedTime : Date.now(), p = kind.pose(now), parts = kind.layers(p);
+        timer.interval = Show.pause(wall || !kind.framed ? kind.show : undefined, now, interval);
         light = kind.light(p, dim);
         layers = wall ? kind.wall([-cx / unit, (cy - height) / unit], [(width - cx) / unit, cy / unit]).concat(parts) : parts.filter(l => !l.frame);
     }
@@ -57,9 +60,10 @@ Item {
     onDimChanged: refresh()
     onWallChanged: refresh()
     onFixedTimeChanged: refresh()
+    onIntervalChanged: refresh()
     onPausedChanged: if (!paused) refresh()
     Component.onCompleted: refresh()
-    Timer { interval: root.interval; repeat: true; running: !root.paused && root.visible && root.fixedTime === 0; onTriggered: root.refresh() }
+    Timer { id: timer; repeat: true; running: !root.paused && root.visible && root.fixedTime === 0; onTriggered: root.refresh() }
 
     Item {
         id: picture
@@ -76,6 +80,7 @@ Item {
                 readonly property real h: l.size[1] * root.unit
                 readonly property real a: (l.angle ?? 0) * Math.PI / 180
                 readonly property var at: l.at ?? [0, 0]
+                readonly property var stretch: l.stretch ?? [1, 1]
                 readonly property real lift: l.lift ?? 0
                 readonly property real steep: Math.max(0.36, root.light.lamp[2])
                 readonly property vector2d turn: Qt.vector2d(Math.cos(a), Math.sin(a))
@@ -113,7 +118,7 @@ Item {
                         property vector2d soft: Qt.vector2d(blur / slot.l.size[0], blur / slot.l.size[1])
                         property real lod: Math.max(0, Math.log2(blur * 0.45 * Math.max(1, colour.implicitWidth) / slot.l.size[0]))
                         property real dark: root.light.shadow
-                        width: slot.w * 1.4; height: slot.h * 1.4
+                        width: slot.w * slot.stretch[0] * 1.4; height: slot.h * slot.stretch[1] * 1.4
                         x: slot.at[0] * root.unit - width / 2; y: -slot.at[1] * root.unit - height / 2
                         fragmentShader: slot.l.ball ? "../shaders/ballShadow.frag.qsb" : "../shaders/shadow.frag.qsb"
                     }
@@ -129,7 +134,7 @@ Item {
                         property vector3d sky: slot.sky
                         property vector3d ground: slot.ground
                         property real phase: (slot.l.phase ?? 0) * Math.PI / 180
-                        width: slot.w; height: slot.h
+                        width: slot.w * slot.stretch[0]; height: slot.h * slot.stretch[1]
                         x: slot.at[0] * root.unit - width / 2; y: -slot.at[1] * root.unit - height / 2
                         fragmentShader: slot.l.ball ? "../shaders/ball.frag.qsb" : "../shaders/part.frag.qsb"
                     }

@@ -22,6 +22,7 @@ for kind in wallpaper widget; do
 done
 cp qml/{PowerState,WindowWatch}.qml out/wallpaper/contents/ui/
 rm out/widget/contents/images/{stone,moulding,bricks,manesFrame,philosopher,michael,astronomer,chronicler}-*.webp      # the widget has no wall
+rm out/widget/contents/images/{orlojFrame,orlojTop,pane,rooster,rope,wingRight,wingLeft,vain*,miser*,death*,turk*,peter,matthias,john,andrew,philip,james,paul,thomas,simon,jude,bartholomew,barnabas}-*.webp
 [ "${1:-}" = --pack ] && exit 0
 for kind in Wallpaper Applet; do
     dir=out/wallpaper; [ $kind = Applet ] && dir=out/widget

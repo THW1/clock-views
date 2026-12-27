@@ -2,12 +2,12 @@
 
 Famous astronomical clocks as running clocks for web pages and the KDE Plasma desktop: Prague and Rostock (St. Marien).
 
-**State:** dial and calendar of both clocks run on the web and in Plasma. Not there yet: the moving figures.
+**State:** dials, calendars and moving figures of both clocks run on the web and in Plasma. Everything is silent.
 
 **Demo:** https://thw1.github.io/clock-views/
 
 The demo has sliders for time and date, and a switch "Dim with the day": on, the light goes from morning to lantern; off, it
-stays bright day and night.
+stays bright day and night. "Let the figures move" plays the next show at once.
 
 ## Install on KDE Plasma 6
 
@@ -26,12 +26,13 @@ If nothing changes after an update: `systemctl --user restart plasma-plasmashell
 
 | Setting | Meaning |
 |---|---|
-| Clock | Prague, dial; Prague, calendar; Prague, calendar, today close up; Rostock, dial; Rostock, calendar; Rostock, calendar, today close up |
+| Clock | Prague, dial; Prague, figures (wallpaper only); Prague, the whole clock (wallpaper only); Prague, calendar; Prague, calendar, today close up; Rostock, dial; Rostock, apostles; Rostock, calendar; Rostock, calendar, today close up |
 | Dim with the day | The light follows the day; off: always daylight |
 | Size | Wallpaper: size of the clock in percent of the screen height |
 | Place | Wallpaper: left, middle or right, for example to keep clear of the password field |
 
-The clock redraws every 5 seconds, every 20 on battery, and not at all behind a full-screen window.
+The clock redraws every 5 seconds, every 20 on battery, and not at all behind a full-screen window. While figures move, for about
+a minute, it draws 25 pictures a second, 12 on battery.
 
 ## How the clocks follow your time
 
@@ -40,6 +41,15 @@ The clock redraws every 5 seconds, every 20 on battery, and not at all behind a 
 - The hand shows the time of your computer, in your time zone.
 - The sky behind it is drawn as if the clock hung there: blue means day. The latitude stays Prague's, because the plate is painted for it.
 - In summer time the Roman ring turns by one hour, so XII no longer stands at the top. The Sun keeps its true place in the sky.
+
+**Prague, figures**
+
+- They move at every full hour of your computer's time, day and night. On the tower they rest at night; guides disagree about the hours.
+- Death pulls his rope and lifts the hourglass, the Turk shakes his head, the Miser nods and waves purse and stick, the Vain Man looks into
+  his mirror. The windows open and six apostles pass in each: Peter, Matthias, John, Andrew, Philip, James on the left; Paul, Thomas, Simon,
+  Jude, Bartholomew, Barnabas on the right. Then the windows shut and the rooster flaps his wings three times.
+- **Source for order and attributes:** [Kudy z nudy](https://www.kudyznudy.cz/aktivity/prazsky-orloj); the rooster: [the clock's keeper](https://www.novinky.cz/clanek/bydleni-tajemstvi-skryta-za-dvirky-staromestskeho-orloje-40500990). Seconds, swings, clothes and faces are invented.
+- The figures stand closer to the dial than on the tower. The widget shows the dial alone, without figures.
 
 **Prague, calendar**
 
@@ -62,6 +72,15 @@ The clock redraws every 5 seconds, every 20 on battery, and not at all behind a 
   count from midnight, as the Mecklenburg state calendar of 1826 explains the names of the days.
 - Small disc towards the star: the hour from 1 to 24.
 - Simplified against the original: the frame. The trees between the months and the brick wall are invented.
+
+**Rostock, apostles**
+
+- At noon and at midnight the two doors above the dial open and a carousel turns once around Christ in a minute. Five apostles turn to
+  him, and he raises his arm for each. Judas comes last, does not turn, and stands outside in front of the left door until the next time.
+  Six more apostles stand in the arches and do not move.
+- **Source:** the report on the apostle works by E. Koch, [University of Rostock](https://www.aur.uni-rostock.de/), 2015.
+- The gallery is drawn about twice as high as it is and seen from the front, or the figures would be too small. Clothes, faces and
+  attributes are invented, except Judas with his purse.
 
 **Rostock, calendar**
 

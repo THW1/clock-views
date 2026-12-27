@@ -44,6 +44,7 @@ cp -r "$src" "$CLOCK_SESSION/src"; cd "$CLOCK_SESSION/src"
 sed -i 's|^    function refresh() {|&\n        console.warn("CLOCK redraw", wall ? "wall" : "widget", ready, clock, width, height);|' plasma/qml/ClockView.qml
 sed -i 's|? 20000 : 5000|? 2000 : 500|' plasma/wallpaper/contents/ui/main.qml
 sed -i 's|property int interval: 5000|property int interval: 500|' plasma/qml/ClockView.qml
+sed -i 's|length: [0-9]*|length: 0|g' core/show.mjs            # moving figures would be counted too
 plasma/install.sh || fail "not installable"
 plasma/install.sh || fail "cannot be updated"
 plasmashell --no-respawn > "$log" 2>&1 & shell=$!

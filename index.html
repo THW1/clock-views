@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Clock Views</title>
-<meta name="claude:search" content="Demonstration of two running astronomical clocks drawn in relief: the Prague dial with gold numerals, zodiac ring, Sun and Moon on a stone wall, the Prague calendar plate with its twelve month pictures and carved figures, and the clock of St. Marien in Rostock: its dial with carved signs, months and evangelists on oak, and its calendar disc with saints, sunrise and Easter dates. Sliders for time and date move the hands, the light and the shadows.">
+<meta name="claude:search" content="Demonstration of two running astronomical clocks drawn in relief: the Prague dial with gold numerals, zodiac ring, Sun and Moon on a stone wall, its moving figures with Death, twelve apostles and the rooster, the Prague calendar plate with its twelve month pictures and carved figures, and the clock of St. Marien in Rostock: its dial with carved signs, months and evangelists on oak, its apostles walking around Christ, and its calendar disc with saints, sunrise and Easter dates. Sliders for time and date move the hands, the light and the shadows.">
 <meta name="viewport" content="width=device-width">
 <!--
 === CONTEXT ===
@@ -11,9 +11,11 @@ Purpose:     Demonstration page: dial and calendar of Prague and of Rostock, run
 Decisions:   The page takes its background from the edge of the picture, so wall and page change colour together
              through the day. The wall fills the width of the page. Follows the system time until a slider is touched.
              Only a clock that is on the screen is drawn, and its pictures are loaded when it first gets there.
+             The button for the figures runs the clock from just before their next start, in real time, and then goes back;
+             no separate animation. "Play a day" keeps the figures still: they would only flash up once an hour.
 Constraints: Needs a web server (ES modules, fetch): python3 -m http.server. Served by GitHub Pages from the root of
              main, hence no build step and only relative paths. Loads nothing from other hosts (fonts included).
-Related:     core/scene.mjs (CLOCKS), web/render.mjs
+Related:     core/scene.mjs (CLOCKS), core/show.mjs (when the figures move), web/render.mjs
 === END CONTEXT ===
 -->
 <style>
@@ -32,10 +34,12 @@ canvas{display:block;width:100vw;height:max(min(100vw,100svh - 275px),min(100vw,
 dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px 24px;margin:18px auto 0;max-width:820px}
 dt{font-size:15px}dd{margin:0;font-weight:700;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
 @media(max-width:600px){dl{grid-template-columns:1fr 1fr}h1,h2{font-size:38px}}
-#bar{position:sticky;bottom:0;background:var(--dark);color:#f3e6cf;padding:8px max(18px,calc(50vw - 560px)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto auto;gap:4px 18px;align-items:center;z-index:2}
+/* not quite opaque: Chrome without a graphics card otherwise leaves out a strip of the canvas behind it */
+#bar{position:sticky;bottom:0;background:rgb(29 26 22/.99);color:#f3e6cf;padding:8px max(18px,calc(50vw - 560px)) calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto auto;gap:4px 18px;align-items:center;z-index:2}
 label{display:grid;font-size:15px}input{width:100%;height:32px;accent-color:var(--gold);margin:0}
 input[type=checkbox]{width:24px;height:24px}.switch{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px;cursor:pointer}
 button{font:700 16px "Alegreya Sans",system-ui,sans-serif;height:44px;padding:0 16px;border:1px solid var(--gold);border-radius:4px;background:none;color:var(--gold);cursor:pointer}
+canvas.tall{height:max(100svh - 275px,min(480px,130vw))}.views{display:flex;flex-wrap:wrap;gap:8px;max-width:none}
 section button{color:inherit;border-color:currentColor}section button[aria-pressed=true]{background:var(--dark);color:#f3e6cf}
 button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -45,6 +49,12 @@ button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
 <body>
 <section id="prague">
   <h1>Prague</h1>
+  <p class="views">
+    <button type="button" data-view="prague" aria-pressed="true">Dial</button>
+    <button type="button" data-view="pragueShow" aria-pressed="false">Figures</button>
+    <button type="button" data-view="pragueFront" aria-pressed="false">Whole clock</button>
+    <button type="button" data-show="pragueShow" aria-pressed="false">Let the figures move</button>
+  </p>
   <canvas role="img" aria-label="Prague astronomical dial"></canvas>
   <dl>
     <div><dt>Roman ring</dt><dd>&nbsp;</dd></div>
@@ -52,11 +62,15 @@ button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
     <div><dt>Sun in</dt><dd>&nbsp;</dd></div>
     <div><dt>Moon in</dt><dd>&nbsp;</dd></div>
   </dl>
+  <p>At every full hour Death pulls his rope and beckons to the Turk, who shakes his head; the Miser and the Vain Man move too. The windows open for the twelve apostles, and at the end the rooster flaps his wings. All of it is silent here.</p>
 </section>
 <section id="pragueCalendar">
   <h2>Prague, the calendar</h2>
+  <p class="views">
+    <button type="button" data-view="pragueCalendar" aria-pressed="true">Plate</button>
+    <button type="button" data-view="pragueDay" aria-pressed="false">Today, close up</button>
+  </p>
   <canvas role="img" aria-label="Prague calendar plate"></canvas>
-  <p><button class="near" type="button" aria-pressed="false">Look closer</button></p>
   <dl>
     <div><dt>Under the pointer</dt><dd>&nbsp;</dd></div>
     <div><dt>Syllable of the month's verse</dt><dd>&nbsp;</dd></div>
@@ -67,6 +81,11 @@ button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
 </section>
 <section id="rostock">
   <h2>Rostock, St. Marien</h2>
+  <p class="views">
+    <button type="button" data-view="rostock" aria-pressed="true">Dial</button>
+    <button type="button" data-view="rostockShow" aria-pressed="false">Apostles</button>
+    <button type="button" data-show="rostockShow" aria-pressed="false">Let the figures move</button>
+  </p>
   <canvas role="img" aria-label="Rostock astronomical dial"></canvas>
   <dl>
     <div><dt>Sun pointer</dt><dd>&nbsp;</dd></div>
@@ -74,11 +93,15 @@ button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
     <div><dt>Age of the Moon</dt><dd>&nbsp;</dd></div>
     <div><dt>Planet of the hour</dt><dd>&nbsp;</dd></div>
   </dl>
+  <p>At noon and at midnight the doors above the dial open and six apostles walk around Christ. He raises his arm for five of them. Judas comes last and is shut out.</p>
 </section>
 <section id="calendar">
   <h2>Rostock, the calendar</h2>
+  <p class="views">
+    <button type="button" data-view="calendar" aria-pressed="true">Disc</button>
+    <button type="button" data-view="day" aria-pressed="false">Today, close up</button>
+  </p>
   <canvas role="img" aria-label="Rostock calendar disc"></canvas>
-  <p><button class="near" type="button" aria-pressed="false">Look closer</button></p>
   <dl>
     <div><dt>Under the staff</dt><dd>&nbsp;</dd></div>
     <div><dt>Sunrise in Rostock, CET</dt><dd>&nbsp;</dd></div>
@@ -98,20 +121,20 @@ button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
 <script type="module">
 import { renderer } from './web/render.mjs';
 import { CLOCKS } from './core/scene.mjs';
+import { pause, since } from './core/show.mjs';
 
 const $ = id => document.getElementById(id), dims = () => $('dim').checked;
 const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
 const WORKS = ['A birth is celebrated', 'Warming a foot at the fire', 'Ploughing', 'Tying a young tree', 'Picking flowers', 'Mowing', 'Reaping', 'Threshing', 'Sowing', 'Grape harvest', 'Felling wood', 'Slaughtering a pig'];
-const CLOSER = { pragueCalendar: 'pragueDay', calendar: 'day' };       // second view of a clock, same pictures
 const q = new URLSearchParams(location.search).get('t'), sign = lon => SIGNS[Math.floor(lon / 30)], degree = lon => `${Math.floor(lon % 30)}° ${sign(lon)}`, age = p => p.elongation / 360 * 29.53;
-let shown = q ? new Date(q) : null, playing = 0;                     // shown = null: follow the system time
+let shown = q ? new Date(q) : null, playing = 0, back = null, next = 0;   // shown = null: follow the system time; back: where to go after the figures
 const READ = {
   prague: (p, time) => [time, (p.czechHour % 24).toFixed(1), sign(p.sun), `${sign(p.moon)}, day ${Math.floor(age(p))}`],
   pragueCalendar: p => [p.name, p.syllable, `${p.letter} (Sundays: ${p.sundays.split('').join(', ')})`, WORKS[p.month]],
   rostock: p => [degree(p.sun), degree(p.moon), `${age(p).toFixed(1)} days`, p.ruler],
   calendar: p => { const m = Math.round(p.sunrise), e = p.row.easter; return [p.name, `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, `${p.length.toFixed(1)} hours`, new Date(p.row.year, ...e).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })]; },
 };
-const pages = Object.keys(READ).map(id => ({ id, clock: CLOCKS[id], section: $(id), canvas: $(id).querySelector('canvas'), read: $(id).querySelectorAll('dd'), seen: false, asked: false, draw: null }));
+const pages = Object.keys(READ).map(id => ({ id, clock: CLOCKS[id], section: $(id), canvas: $(id).querySelector('canvas'), read: $(id).querySelectorAll('dd'), seen: false, draw: null }));
 
 const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 function ground({ canvas, section }) {                               // mean colour of the wall at the left edge of the picture
@@ -121,39 +144,75 @@ function ground({ canvas, section }) {                               // mean col
 }
 function fit(c, max) { const w = Math.min(max, Math.round(c.clientWidth * devicePixelRatio)), h = Math.round(w * c.clientHeight / c.clientWidth); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
 
+/** Draws what is on the screen; moving = only the clocks with figures, 25 times a second, without words and sliders. */
+function paint(moving) {
+  const d = shown ?? new Date();
+  for (const page of pages) {
+    const { clock, canvas, seen, draw } = page; if (!seen || !draw || (moving && !clock.show)) continue;
+    const p = clock.pose(+d); if (playing && !back) p.show = 1e5;    // a day is played: the show is long over
+    fit(canvas, 2400); const high = Math.max(clock.edge * 1.033, (clock !== CLOCKS.prague && clock.wide || 0) * canvas.height / canvas.width), v = [high * canvas.width / canvas.height, high];
+    if (draw([...clock.wall([-v[0], -v[1]], v), ...clock.layers(p)], clock.light(p, dims()), v) && !moving) { ground(page); window.ready = true; }
+  }
+}
 function show() {
   const d = shown ?? new Date(), time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  for (const { clock, canvas, section, read, id, seen, draw } of pages) {
+  for (const { clock, canvas, section, read, id } of pages) {
     const p = clock.pose(+d), words = READ[id](p, time); words.forEach((w, i) => { read[i].textContent = w; });
     canvas.setAttribute('aria-label', `${section.firstElementChild.textContent} at ${time}. ${words.map((w, i) => `${read[i].previousElementSibling.textContent}: ${w}`).join('. ')}`);
-    if (!seen || !draw) continue;
-    fit(canvas, 2400); const y = clock.edge * 1.033, v = [y * canvas.width / canvas.height, y];
-    draw([...clock.wall([-v[0], -v[1]], v), ...clock.layers(p)], clock.light(p, dims()), v); ground({ canvas, section });
   }
+  paint(false);
   $('t1').textContent = `Time ${time}`; $('t2').textContent = d.toLocaleDateString([], { day: 'numeric', month: 'long' });
   $('time').value = d.getHours() * 60 + d.getMinutes(); $('date').value = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12) - new Date(d.getFullYear(), 0, 0, 12)) / 864e5);
-  $('now').setAttribute('aria-pressed', !shown); $('play').setAttribute('aria-pressed', !!playing);
+  $('now').setAttribute('aria-pressed', !shown); $('play').setAttribute('aria-pressed', !!playing && !back);
+  for (const b of document.querySelectorAll('[data-show]')) b.setAttribute('aria-pressed', back?.button === b);
+  later();
 }
-const stop = () => { cancelAnimationFrame(playing); playing = 0; };
+/** One picture while figures move; words and sliders once a second. */
+let second = 0;
+function frame() { const s = Math.floor(performance.now() / 1000); if (s !== second) { second = s; show(); } else paint(true); }
+function later() {                                                   // next picture while following the system time
+  clearTimeout(next); if (shown) return;
+  const t = Date.now(), wait = Math.min(...pages.map(p => pause(p.seen && p.clock.show, t, 5000)));
+  next = setTimeout(() => { if (document.hidden) later(); else if (wait === 40) { frame(); later(); } else show(); }, wait);
+}
+const stop = () => { cancelAnimationFrame(playing); playing = 0; if (back) { shown = back.shown; back = null; } };
 $('time').oninput = e => { stop(); shown = new Date(shown ?? Date.now()); shown.setHours(0, +e.target.value, 0); show(); };
 $('date').oninput = e => { stop(); const d = shown ?? new Date(); shown = new Date(d.getFullYear(), 0, +e.target.value, d.getHours(), d.getMinutes()); show(); };
 try { $('dim').checked = localStorage.getItem('dim') !== 'off'; } catch { /* no storage: keep the default */ }
 $('dim').onchange = () => { try { localStorage.setItem('dim', dims() ? 'on' : 'off'); } catch { /* not kept */ } show(); };
-for (const page of pages.filter(p => CLOSER[p.id])) page.section.querySelector('.near').onclick = e => { const near = page.clock === CLOCKS[page.id]; page.clock = CLOCKS[near ? CLOSER[page.id] : page.id]; e.target.setAttribute('aria-pressed', near); show(); };
+function look(page, view) {
+  page.clock = CLOCKS[view]; page.canvas.classList.toggle('tall', view === 'pragueFront');
+  for (const b of page.section.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view);
+}
+for (const page of pages) {
+  for (const b of page.section.querySelectorAll('[data-view]')) b.onclick = () => { look(page, b.dataset.view); show(); };
+  const button = page.section.querySelector('[data-show]'); if (!button) continue;
+  button.onclick = () => {
+    const again = back?.button === button; stop(); if (again) { show(); return; }
+    if (page.clock === CLOCKS[page.id]) look(page, button.dataset.show);
+    const kind = page.clock.show, from = +(shown ?? new Date()), start = from + (kind.every * 60 - since(from, -new Date(from).getTimezoneOffset(), kind)) * 1000 - 1500, t0 = performance.now();
+    back = { shown, button }; shown = new Date(start); show();
+    let last = 0; const step = t => {
+      if (t - t0 > kind.length * 1000 + 2500) { stop(); show(); return; }
+      playing = requestAnimationFrame(step); if (t - last > 30) { last = t; shown = new Date(start + Math.max(0, t - t0)); frame(); }
+    };
+    playing = requestAnimationFrame(step);
+  };
+}
 $('now').onclick = () => { stop(); shown = null; show(); };
 $('play').onclick = () => {
-  if (playing) { stop(); show(); return; }
+  if (playing && !back) { stop(); show(); return; }
+  stop();
   const from = +(shown ?? new Date()), t0 = performance.now();
   const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / 24e3)); shown = new Date(from + k * 864e5); playing = k < 1 ? requestAnimationFrame(step) : 0; show(); };
   playing = requestAnimationFrame(step);
 };
-setInterval(() => { if (!shown && !document.hidden) show(); }, 5000);
-const watch = new IntersectionObserver(async list => {
+document.addEventListener('visibilitychange', () => { if (!document.hidden) show(); });
+const watch = new IntersectionObserver(list => {
   for (const { target, isIntersecting } of list) {
     const page = pages.find(p => p.canvas === target); page.seen = isIntersecting;
-    if (isIntersecting && !page.asked) try {
-      page.asked = true; page.draw = await renderer(target, 'web/parts/', page.clock.parts); window.ready = true;
-    } catch (e) { page.section.append(`The picture could not be drawn: ${e.message}`); window.ready = true; }
+    const failed = e => { page.section.append(`The picture could not be drawn: ${e.message}`); window.ready = true; };
+    if (isIntersecting && !page.draw) try { page.draw = renderer(target, 'web/parts/', e => e ? failed(e) : show()); } catch (e) { page.draw = () => false; failed(e); }
   }
   show();
 }, { rootMargin: '100px' });

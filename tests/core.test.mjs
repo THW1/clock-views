@@ -5,6 +5,8 @@ import { sunLongitude, moonLongitude } from '../core/sky.mjs';
 import { pose, radius, altitudeCircle, sunOnWall } from '../core/prague.mjs';
 import { pose as plate, DAYS, onDisc as onPlate, ofMonth, dayOfPlate, sundayLetter } from '../core/prague-calendar.mjs';
 import { pose as rostock, PLANETS } from '../core/rostock.mjs';
+import { orloj, carousel, since, pause, PRAGUE_SHOW, ROSTOCK_SHOW } from '../core/show.mjs';
+import { CLOCKS } from '../core/scene.mjs';
 import { pose as calendar, NAMES, yearRow, sunrise, dayOfDisc, onDisc, INDEX, FIRST, LAST } from '../core/calendar.mjs';
 
 const near = (a, b, tol, what) => assert.ok(Math.abs(((a - b + 540) % 360) - 180) <= tol, `${what}: ${a} vs ${b}`);
@@ -110,4 +112,35 @@ test('Rostock calendar: names and sunrise', () => {
   for (const [m, d, name] of [[0, 1, 'Neujahr'], [11, 4, 'Barbara'], [11, 6, 'Nicolaus'], [11, 13, 'Lucie'], [5, 24, 'Johannes Bapt.'], [8, 29, 'Michaelis'], [11, 31, 'Sylvester']]) assert.equal(NAMES[dayOfDisc(m, d) - 1].replace('*', ''), name);
   const here = new A.Observer(54.089, 12.139, 0);
   for (let n = 1; n <= 365; n += 3) { const t = A.SearchRiseSet('Sun', here, 1, new Date(Date.UTC(2026, 0, n) - 36e5), 1).date; assert.ok(Math.abs((t / 6e4 + 60) % 1440 - sunrise(n).minutes) < 0.5, `sunrise, day ${n}`); }
+});
+
+test('moving figures: when they start and how often to draw', () => {
+  const at = (h, m, s) => Date.UTC(2026, 11, 27, h, m, s);
+  assert.equal(since(at(11, 0, 7), 60, PRAGUE_SHOW), 7); assert.equal(since(at(11, 0, 7), 60, ROSTOCK_SHOW), 7, 'noon in Rostock');
+  assert.equal(since(at(23, 0, 7), 60, ROSTOCK_SHOW), 7, 'midnight'); assert.equal(since(at(17, 0, 7), 60, ROSTOCK_SHOW), 6 * 3600 + 7);
+  assert.equal(since(at(11, 30, 7), 330, PRAGUE_SHOW), 7, 'zone with half hours');
+  assert.equal(pause(undefined, at(11, 0, 7), 5000, 60), 5000); assert.equal(pause(PRAGUE_SHOW, at(11, 0, 7), 5000, 60), 40); assert.equal(pause(PRAGUE_SHOW, at(11, 0, 7), 20000, 60), 80);
+  for (let s = PRAGUE_SHOW.length; s < 3600; s++) { const t = at(11, 0, s), p = pause(PRAGUE_SHOW, t, 20000, 60); assert.ok(p <= 20000 && (s === 3599 || t + p <= at(12, 0, 0)), `never sleeps past the start, second ${s}`); }
+});
+
+test('moving figures of Prague', () => {
+  const rest = JSON.stringify(orloj(3000)); for (const s of [0, PRAGUE_SHOW.length, 1e5]) assert.equal(JSON.stringify(orloj(s)).replaceAll('-0', '0'), rest.replaceAll('-0', '0'), `at rest, second ${s}`);
+  const seen = []; for (let s = 0; s < PRAGUE_SHOW.length; s += 0.1) { const a = orloj(s); if (a.windows === 1) for (let i = 0; i < 6; i++) if (Math.abs(a.wheel - 60 * i) < 1 && !seen.includes(i)) seen.push(i); assert.ok(a.flap === 0 || a.windows === 0, 'the rooster waits until the windows are shut'); }
+  assert.deepEqual(seen, [0, 1, 2, 3, 4, 5], 'all six pass, Peter and Paul first');
+  let flaps = 0, up = false; for (let s = 0; s < 60; s += 0.05) { const f = orloj(s).flap > 0.5; if (f && !up) flaps++; up = f; } assert.equal(flaps, 3);
+});
+
+test('moving figures of Rostock', () => {
+  const outside = a => Math.abs(a) < 90.01;
+  for (const s of [0, ROSTOCK_SHOW.length, 1e5]) { const c = carousel(s); assert.ok(c.places.every((a, i) => outside(a) === (i === 5)), 'only Judas stands outside'); assert.ok(c.places[5] < 0, 'at the left door'); assert.deepEqual([c.arm, c.doors], [0, 0]); }
+  const met = []; let blessed = 0, up = false;
+  for (let s = 0; s < ROSTOCK_SHOW.length; s += 0.1) { const c = carousel(s), i = c.places.findIndex(a => Math.abs(a) < 2); if (i >= 0 && !met.includes(i)) met.push(i); if (c.arm > 0.9 && !up) blessed++; up = c.arm > 0.9; if (i === 5) assert.equal(c.arm, 0, 'no blessing for Judas'); }
+  assert.deepEqual(met, [0, 1, 2, 3, 4, 5], 'order in front of Christ'); assert.equal(blessed, 5);
+});
+
+test('a show only moves parts: same list, same sizes, so that Plasma loads nothing', () => {
+  for (const [name, k] of Object.entries(CLOCKS)) if (k.show) {
+    const list = s => k.layers(k.pose(Date.UTC(2026, 11, 27, 11, 0, s))).map(l => [l.part, l.size, l.lift, l.fine]), rest = JSON.stringify(list(200));
+    for (let s = 0; s < k.show.length; s++) assert.equal(JSON.stringify(list(s)), rest, `${name}, second ${s}`);
+  }
 });
