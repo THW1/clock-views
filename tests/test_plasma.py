@@ -5,7 +5,7 @@
 #              picture equals the one of the web renderer.
 # Decisions:   Only WallpaperItem is replaced by a stand-in. The real modules are tested by tests/session.sh.
 # Constraints: PySide6 and an OpenGL driver (software Mesa works). Run plasma/install.sh --pack before.
-# Usage:       TZ=Europe/Berlin python3 tests/test_plasma.py [prague.png rostock.png]     pictures from tests/web_picture.mjs
+# Usage:       TZ=Europe/Berlin python3 tests/test_plasma.py [prague.png rostock.png calendar.png day.png]     pictures from tests/web_picture.mjs
 # === END CONTEXT ===
 import pathlib, re, sys, tempfile, time
 import xml.etree.ElementTree as ET
@@ -63,13 +63,17 @@ assert abs(angle("numerals")) < .01 and abs(angle("sunArm") + 12.5) < .01, "wint
 print("time zones ok")
 c.setProperty("clock", "rostock"); c.setProperty("fixedTime", 1791191400000.0); wait(v)
 assert abs(angle("hand") + 12.5) < .01, "Rostock shows the wall time"
-v.grabWindow(); rostock = v.grabWindow(); v.close()
+v.grabWindow(); rostock = v.grabWindow()
+c.setProperty("clock", "calendar"); wait(v)
+assert abs((angle("calDisc") - (-115 + 277.5 * 360 / 365) + 180) % 360 - 180) < .01, "5 October under the staff"
+v.grabWindow(); calendar = v.grabWindow()
+c.setProperty("clock", "day"); wait(v); v.grabWindow(); day = v.grabWindow(); v.close()
 print("change of clock ok")
-for name, web, img in zip(("Prague", "Rostock"), sys.argv[1:], (prague, rostock)):
+for name, web, img in zip(("Prague", "Rostock", "Calendar", "Day"), sys.argv[1:], (prague, rostock, calendar, day)):
     web, img = (i.convertToFormat(QImage.Format_RGB888) for i in (QImage(web), img)); assert web.size() == img.size()
     a, b = bytes(web.constBits()), bytes(img.constBits()); diff = sum(abs(x - y) for x, y in zip(a, b)) / len(a)
     print(f"{name}, mean difference to the web picture: {diff:.2f} of 255"); assert diff < 4
-for name in ("prague", "rostock"):
+for name in ("prague", "rostock", "calendar"):
     w = show(out / "widget/contents/ui/ClockView.qml", 300, 300, {"clock": name, "wall": False, "size": 0.9}); wait(w)
     assert w.grabWindow().pixelColor(3, 3).rgb() == w.color().rgb(), "corner of the widget is not transparent"
     w.close()

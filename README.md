@@ -2,7 +2,8 @@
 
 Famous astronomical clocks as running clocks for web pages and the KDE Plasma desktop: Prague and Rostock (St. Marien).
 
-**State:** both upper dials run on the web and in Plasma. Not there yet: the calendar discs below them and the moving figures.
+**State:** the dials of Prague and Rostock and the Rostock calendar run on the web and in Plasma. Not there yet: the Prague calendar
+plate and the moving figures.
 
 **Demo:** https://thw1.github.io/clock-views/
 
@@ -26,7 +27,7 @@ If nothing changes after an update: `systemctl --user restart plasma-plasmashell
 
 | Setting | Meaning |
 |---|---|
-| Clock | Prague or Rostock |
+| Clock | Prague; Rostock, dial; Rostock, calendar; Rostock, calendar, today close up |
 | Dim with the day | The light follows the day; off: always daylight |
 | Size | Wallpaper: size of the clock in percent of the screen height |
 | Place | Wallpaper: left, middle or right, for example to keep clear of the password field |
@@ -46,9 +47,22 @@ The clock redraws every 5 seconds, every 20 on battery, and not at all behind a 
 - The hand turns once in 24 hours and shows the time of your computer directly, summer time included; XII at the top is noon.
 - The pointers with Sun and Moon stand at the true place of both in the zodiac. The Moon pointer also shows the age of the
   Moon on the rim of the dark disc, and the window in the disc shows more of the bright face towards full Moon.
-- Small disc towards the pointing hand: the planet that rules the hour. Counting the hours from midnight is an assumption.
+- Small disc towards the pointing hand: the planet that rules the hour, under the red pointer that always hangs upright. The hours
+  count from midnight, as the Mecklenburg state calendar of 1826 explains the names of the days.
 - Small disc towards the star: the hour from 1 to 24.
-- Simplified against the original: the frame, and some months, which are hard to make out on photos. The brick wall is invented.
+- Simplified against the original: the frame. The trees between the months and the brick wall are invented.
+
+**Rostock, calendar**
+
+- The disc turns once a year, one day at midnight. The staff of the calendar man points at the day: number, day letter, name, and
+  the sunrise in Rostock in Central European Time (without summer time, as on the disc in the church). 29 February stays on the 28th.
+- Inner rings for every year from 2018 to 2150: golden number, Sunday letter, solar cycle, indiction, weeks and days from Christmas
+  to Shrove Tuesday, Easter. In the middle: hours of day and night. The small Sun outside stands at the Sun's place in the zodiac.
+- **Names of the days:** from the Mecklenburg-Schwerin state calendars of 1826, 1844, 1845 and 1846
+  ([archive.org](https://archive.org/details/bub_gb_uz4-AAAAYAAJ), public domain). They are close to the names on the disc in the church,
+  but not the same list; that one is in print: F. Mitschke, "Jeder Tag ein Gedenktag", 2026. Which feasts are red is a choice.
+- Invented: the look of the calendar man. The original disc sits in a niche behind columns, not in a square frame.
+- Sources for the contents: M. Schukowski in DGC-Mitteilungen 149 (2017), and the [pages of the University of Rostock](https://www.aur.uni-rostock.de/).
 
 ## Development
 
@@ -72,5 +86,5 @@ GitHub runs all tests on every push, among them both Plasma packages in a real P
 ## Licence
 
 MIT, code and drawings. The drawings are made from scratch; photos of the clocks were used to measure and compare, not traced.
-The lettering on the plate and the degree scale is drawn with Cinzel. The demo page uses
-Grenze Gotisch and Alegreya Sans. All three fonts are under the SIL Open Font License; the two of the page lie in `web/fonts/`.
+The lettering is drawn with Cinzel, on the calendar disc with UnifrakturMaguntia and Abril Fatface. The demo page uses
+Grenze Gotisch and Alegreya Sans. All these fonts are under the SIL Open Font License; those of the page lie in `web/fonts/`.

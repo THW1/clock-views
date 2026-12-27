@@ -53,7 +53,7 @@ Item {
     onHeightChanged: Qt.callLater(refresh)
     onUnitChanged: Qt.callLater(refresh)
     onCxChanged: Qt.callLater(refresh)
-    onClockChanged: refresh()
+    onKindChanged: refresh()
     onDimChanged: refresh()
     onWallChanged: refresh()
     onFixedTimeChanged: refresh()

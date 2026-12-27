@@ -83,7 +83,7 @@ def combo(o): return next((c for c in o.findChildren(object) if c.property("valu
 for page in ("wallpaper/contents/ui/config.qml", "widget/contents/ui/configGeneral.qml"):
     c = QQmlComponent(engine, QUrl.fromLocalFile(str(pathlib.Path("plasma/out", page).resolve())))
     o = c.createWithInitialProperties({"cfg_Clock": "rostock"}); assert o, c.errorString()
-    box = combo(o); assert box and box.property("currentText").startswith("Rostock"), page
+    box = combo(o); assert box and box.property("currentText") == "Rostock, dial", page
     o.setProperty("cfg_Clock", "prague"); assert box.property("currentText") == "Prague", page
 print("settings pages ok")
 PY

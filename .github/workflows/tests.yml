@@ -26,7 +26,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm test
-      - run: for c in prague rostock; do node tests/web_picture.mjs /tmp/$c.png 2026-10-05T09:10Z 600 $c; done
+      - run: for c in prague rostock calendar day; do node tests/web_picture.mjs /tmp/$c.png 2026-10-05T09:10Z 600 $c; done
       - run: |
           sudo apt-get update -q
           sudo apt-get install -yq --no-install-recommends xvfb libegl1 libgl1 libgl1-mesa-dri libopengl0 libxkbcommon-x11-0 \
@@ -34,7 +34,7 @@ jobs:
               libxcb-xinerama0 libxcb-xkb1 fonts-dejavu-core
           python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q PySide6-Essentials
       - run: plasma/install.sh --pack
-      - run: xvfb-run -a -s "-screen 0 1280x1024x24" /tmp/venv/bin/python tests/test_plasma.py /tmp/prague.png /tmp/rostock.png
+      - run: xvfb-run -a -s "-screen 0 1280x1024x24" /tmp/venv/bin/python tests/test_plasma.py /tmp/prague.png /tmp/rostock.png /tmp/calendar.png /tmp/day.png
 
   plasma:
     runs-on: ubuntu-24.04

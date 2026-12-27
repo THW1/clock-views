@@ -15,7 +15,8 @@ import puppeteer from 'puppeteer-core';
 const root = new URL('../', import.meta.url).pathname, out = root + 'web/parts/';
 const PARTS = {
   'art/prague.js': ['stone', 'moulding', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'],
-  'art/rostock.js': ['bricks', 'front', 'carvings', 'moonDisc', 'moonRod', 'moonHead', 'sunDisc', 'sunRod', 'sunHead', 'hand', 'planets', 'sebes', 'fingers'],
+  'art/rostock.js': ['bricks', 'front', 'carvings', 'moonDisc', 'moonRod', 'moonHead', 'sunDisc', 'sunRod', 'sunHead', 'hand', 'planets', 'needle', 'sebes', 'fingers'],
+  'art/rostock-calendar.js': ['calFront', 'calCarvings', 'calDisc', 'calLengths', 'calHub', 'calHands', 'calMan'],
 };
 const chrome = [process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => p && existsSync(p));
 const server = createServer(async (q, r) => {
@@ -26,7 +27,10 @@ const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sa
 const page = await browser.newPage();
 page.on('pageerror', e => console.error(e.message));
 await page.goto(`http://localhost:${server.address().port}/`);
-await page.evaluate(async () => { document.fonts.add(await new FontFace('Cinzel', 'url(/node_modules/@fontsource/cinzel/files/cinzel-latin-600-normal.woff2)', { weight: '600' }).load()); });
+await page.evaluate(async () => {
+  for (const [name, file, weight] of [['Cinzel', 'cinzel', 600], ['UnifrakturMaguntia', 'unifrakturmaguntia', 400], ['Abril Fatface', 'abril-fatface', 400]])
+    document.fonts.add(await new FontFace(name, `url(/node_modules/@fontsource/${file}/files/${file}-latin-${weight}-normal.woff2)`, { weight: String(weight) }).load());
+});
 await mkdir(out, { recursive: true });
 const want = process.argv.slice(2);
 for (const [file, names] of Object.entries(PARTS)) for (const name of names.filter(n => !want.length || want.includes(n))) {
