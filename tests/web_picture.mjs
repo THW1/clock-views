@@ -1,17 +1,17 @@
 // === CONTEXT ===
-// Purpose:     Draws the Prague dial with the web renderer into a PNG, for comparison in tests/test_plasma.py.
+// Purpose:     Draws a clock with the web renderer into a PNG, for comparison in tests/test_plasma.py.
 // Constraints: Chrome (CHROME = path) and npm install.
-// Usage:       node tests/web_picture.mjs out.png 2026-10-05T09:10Z 600
+// Usage:       node tests/web_picture.mjs out.png 2026-10-05T09:10Z 600 [clock]
 // === END CONTEXT ===
 import { createServer } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
 import puppeteer from 'puppeteer-core';
 
-const [out, time, size] = process.argv.slice(2), root = new URL('../', import.meta.url).pathname;
+const [out, time, size, name = 'prague'] = process.argv.slice(2), root = new URL('../', import.meta.url).pathname;
 const page0 = `<!doctype html><canvas id=c width=${size} height=${size}></canvas><script type=module>
-import { pose } from './core/prague.mjs'; import { renderer } from './web/render.mjs'; import * as S from './core/scene.mjs';
-const p = pose(Date.parse('${time}'), { wall: 120, standard: 60 }), v = [1.5, 1.5], c = document.getElementById('c');
-(await renderer(c, 'web/parts/', S.PRAGUE))([...S.stones([-1.5, -1.5], v), ...S.pragueLayers(p)], S.pragueLight(p), v);
+import { renderer } from './web/render.mjs'; import { CLOCKS } from './core/scene.mjs';
+const k = CLOCKS['${name}'], p = k.pose(Date.parse('${time}')), e = k.edge / 0.98, v = [e, e], c = document.getElementById('c');
+(await renderer(c, 'web/parts/', k.parts))([...k.wall([-e, -e], v), ...k.layers(p)], k.light(p, true), v);
 window.png = c.toDataURL();</script>`;
 const server = createServer(async (q, r) => {
   const path = root + q.url.slice(1);

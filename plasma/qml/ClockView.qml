@@ -1,5 +1,5 @@
 // === CONTEXT ===
-// Purpose:     Draws the Prague dial in Plasma: the counterpart of web/render.mjs.
+// Purpose:     Draws one of the clocks in Plasma: the counterpart of web/render.mjs.
 // Decisions:   Plain QtQuick without Plasma imports, so that the tests can load it outside Plasma.
 //              One picture every few seconds: the fastest tip moves by a quarter of a pixel in that time. Rejected:
 //              animating every display frame.
@@ -11,29 +11,30 @@
 // Constraints: Needs the WebP plugin of Qt (Fedora: qt6-qtimageformats); without it a note is shown.
 //              Property names of the ShaderEffects = names in build/shaders.mjs.
 // Invariants:  Order in root.layers = drawing order; each shadow comes directly before its part.
-// Related:     core/scene.mjs (parts, angles, light), plasma/install.sh puts the files side by side as imported here.
+// Related:     core/scene.mjs (CLOCKS: parts, angles, light), plasma/install.sh puts the files side by side as imported here.
 // Tests:       tests/test_plasma.py
 // === END CONTEXT ===
 import QtQuick
 import QtQuick.Window
-import "../code/prague.mjs" as Prague
 import "../code/scene.mjs" as Scene
 
 Item {
     id: root
+    property string clock: "prague"     // a name from CLOCKS in scene.mjs
     property bool dim: true             // light follows the day
-    property bool wall: true            // stone wall and moulding; false: the round dial alone
-    property real size: 0.9             // diameter of the moulding (or of the dial) in parts of the smaller side
+    property bool wall: true            // with the wall behind it; false: the clock alone, transparent outside
+    property real size: 0.9             // of the clock in parts of the smaller side
     property real place: 0.5            // horizontal place of the middle, 0 left to 1 right
     property int interval: 5000         // ms between two pictures
     property bool paused: false
     property double fixedTime: 0        // ms since 1970; > 0 stops the clock (tests)
 
-    readonly property real edge: wall ? 1.47 : 1.165
+    readonly property var kind: Scene.CLOCKS[clock] ?? Scene.CLOCKS.prague
+    readonly property real edge: wall ? kind.edge : kind.alone.edge
     readonly property real unit: Math.max(1, Math.min(width, height) * size / 2 / edge)    // pixels per plate radius
     readonly property real cx: { const r = edge * unit; return width > 2 * r ? r + (width - 2 * r) * place : width / 2; }
     readonly property real cy: height / 2
-    // Pictures have 860 pixels per plate radius. Coarse steps, so that resizing a widget does not load them all the time
+    // Pictures have 860 pixels per plate radius (times fine). Coarse steps, so that resizing a widget does not load them all the time
     readonly property real detail: Math.min(1, Math.ceil(unit * Screen.devicePixelRatio * 1.15 / 860 * 6) / 6)
     property var layers: []
     property var light: null
@@ -44,14 +45,15 @@ Item {
     function refresh() {
         if (width < 1 || height < 1) return;
         Date.timeZoneUpdated();         // Qt keeps the time zone from the start of the program; the user may have travelled
-        const p = Prague.pose(fixedTime > 0 ? fixedTime : Date.now()), dial = Scene.pragueLayers(p);
-        light = Scene.pragueLight(dim ? p : Scene.DAYLIGHT);
-        layers = wall ? Scene.stones([-cx / unit, (cy - height) / unit], [(width - cx) / unit, cy / unit]).concat(dial) : dial.slice(1);
+        const p = kind.pose(fixedTime > 0 ? fixedTime : Date.now()), parts = kind.layers(p);
+        light = kind.light(p, dim);
+        layers = wall ? kind.wall([-cx / unit, (cy - height) / unit], [(width - cx) / unit, cy / unit]).concat(parts) : parts.slice(kind.alone.skip);
     }
     onWidthChanged: Qt.callLater(refresh)
     onHeightChanged: Qt.callLater(refresh)
     onUnitChanged: Qt.callLater(refresh)
     onCxChanged: Qt.callLater(refresh)
+    onClockChanged: refresh()
     onDimChanged: refresh()
     onWallChanged: refresh()
     onFixedTimeChanged: refresh()
@@ -88,7 +90,7 @@ Item {
                 Image {
                     id: colour
                     visible: false; mipmap: true; asynchronous: true
-                    source: slot.source("color"); sourceSize.width: Math.ceil(slot.l.size[0] * 860 * root.detail)
+                    source: slot.source("color"); sourceSize.width: Math.ceil(slot.l.size[0] * 860 * (slot.l.fine ?? 1) * root.detail)
                 }
                 Image {
                     id: bump

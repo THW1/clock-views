@@ -13,6 +13,7 @@ WallpaperItem {
     id: root
     ClockView {
         anchors.fill: parent
+        clock: root.configuration.Clock
         dim: root.configuration.Dim
         size: root.configuration.Size / 100
         place: root.configuration.Place / 100

@@ -18,10 +18,10 @@ for kind in wallpaper widget; do
     cp ../core/*.mjs $c/code/
     cp shaders/*.qsb $c/shaders/
     cp qml/ClockView.qml $c/ui/
-    for p in plate numerals czechRing zodiacRing sunArm moonArm starArm sun hub; do cp ../web/parts/$p-*.webp $c/images/; done
+    cp ../web/parts/*.webp $c/images/
 done
 cp qml/{PowerState,WindowWatch}.qml out/wallpaper/contents/ui/
-cp ../web/parts/{stone,moulding}-*.webp out/wallpaper/contents/images/
+rm out/widget/contents/images/{stone,moulding,bricks}-*.webp      # the widget has no wall
 [ "${1:-}" = --pack ] && exit 0
 for kind in Wallpaper Applet; do
     dir=out/wallpaper; [ $kind = Applet ] && dir=out/widget

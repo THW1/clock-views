@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Clock Views</title>
-<meta name="claude:search" content="Demonstration of two astronomical clocks drawn in relief: the Prague dial, running, with gold numerals, zodiac ring, Sun and Moon on a stone wall, and one carved sign of the Rostock clock, a crayfish on oak. Sliders for time and date move the hands, the light and the shadows.">
+<meta name="claude:search" content="Demonstration of two running astronomical clocks drawn in relief: the Prague dial with gold numerals, zodiac ring, Sun and Moon on a stone wall, and the dial of St. Marien in Rostock with carved signs, months and evangelists on oak. Sliders for time and date move the hands, the light and the shadows.">
 <meta name="viewport" content="width=device-width">
 <!--
 === CONTEXT ===
-Purpose:     Demonstration page: Prague dial and one Rostock carving under moving light.
+Purpose:     Demonstration page: the Prague and the Rostock dial, running, under moving light.
 Decisions:   The page takes its background from the edge of the picture, so wall and page change colour together
              through the day. The wall fills the width of the page. Follows the system time until a slider is touched.
+             Only a clock that is on the screen is drawn, and its pictures are loaded when it first gets there.
 Constraints: Needs a web server (ES modules, fetch): python3 -m http.server. Served by GitHub Pages from the root of
              main, hence no build step and only relative paths. Loads nothing from other hosts (fonts included).
-Related:     core/scene.mjs, web/render.mjs, core/prague.mjs
+Related:     core/scene.mjs (CLOCKS), web/render.mjs
 === END CONTEXT ===
 -->
 <style>
@@ -26,9 +27,8 @@ h1,h2{font:600 44px/1 "Grenze Gotisch",Georgia,serif;margin:0}
 p{margin:.5em 0 0;max-width:62ch}a{color:inherit}
 section{padding:24px max(18px,calc(50vw - 560px)) 34px}
 section.night{color:#f3e6cf}
-canvas{display:block;width:100%}
-#s1{background:#a08f74}#prague{width:100vw;height:max(min(100vw,100svh - 275px),min(100vw,560px));margin:10px 0 0 calc(50% - 50vw)}
-#rostock{aspect-ratio:10/9;max-width:820px;margin:16px auto 0;box-shadow:0 6px 30px #0008}
+#prague{background:#a08f74}#rostock{background:#a89a83}
+canvas{display:block;width:100vw;height:max(min(100vw,100svh - 275px),min(100vw,560px));margin:10px 0 0 calc(50% - 50vw)}
 dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px 24px;margin:18px auto 0;max-width:820px}
 dt{font-size:15px}dd{margin:0;font-weight:700;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
 @media(max-width:600px){dl{grid-template-columns:1fr 1fr}h1,h2{font-size:38px}}
@@ -42,20 +42,25 @@ button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
 </style>
 </head>
 <body>
-<section id="s1">
+<section id="prague">
   <h1>Prague</h1>
-  <canvas id="prague" role="img" aria-label="Prague astronomical dial"></canvas>
+  <canvas role="img" aria-label="Prague astronomical dial"></canvas>
   <dl>
-    <div><dt>Roman ring</dt><dd id="r1">&nbsp;</dd></div>
-    <div><dt>Hours since sunset</dt><dd id="r2">&nbsp;</dd></div>
-    <div><dt>Sun in</dt><dd id="r3">&nbsp;</dd></div>
-    <div><dt>Moon</dt><dd id="r4">&nbsp;</dd></div>
+    <div><dt>Roman ring</dt><dd>&nbsp;</dd></div>
+    <div><dt>Hours since sunset</dt><dd>&nbsp;</dd></div>
+    <div><dt>Sun in</dt><dd>&nbsp;</dd></div>
+    <div><dt>Moon in</dt><dd>&nbsp;</dd></div>
   </dl>
 </section>
-<section id="s2">
-  <h2>Rostock, the sign Cancer</h2>
-  <p>A first piece of the next clock.</p>
-  <canvas id="rostock" role="img" aria-label="Carved crayfish on oak, with degree scale and gold hour numerals"></canvas>
+<section id="rostock">
+  <h2>Rostock, St. Marien</h2>
+  <canvas role="img" aria-label="Rostock astronomical dial"></canvas>
+  <dl>
+    <div><dt>Sun pointer</dt><dd>&nbsp;</dd></div>
+    <div><dt>Moon pointer</dt><dd>&nbsp;</dd></div>
+    <div><dt>Age of the Moon</dt><dd>&nbsp;</dd></div>
+    <div><dt>Planet of the hour</dt><dd>&nbsp;</dd></div>
+  </dl>
   <p>Drawn from scratch. Compare with the originals: <a href="https://commons.wikimedia.org/wiki/File:Prag,_Altst%C3%A4dter_Rathaus,_Astronomische_Uhr_--_2019_--_6591.jpg">Prague photo</a>, <a href="https://commons.wikimedia.org/wiki/File:Astronomische_Uhr_St._Marien%E2%80%93Kirche_Rostock.jpg">Rostock photo</a>. Also as wallpaper, lock screen and widget for KDE Plasma: <a href="https://github.com/THW1/clock-views">code and installation</a>.</p>
 </section>
 <div id="bar">
@@ -66,32 +71,38 @@ button[aria-pressed=true]{background:var(--gold);color:var(--dark)}
   <button id="play" type="button" aria-pressed="false">Play a day</button>
 </div>
 <script type="module">
-import { pose } from './core/prague.mjs';
 import { renderer } from './web/render.mjs';
-import { PRAGUE, ROSTOCK, stones, pragueLayers, pragueLight, rostockLayers, churchLight, DAYLIGHT } from './core/scene.mjs';
+import { CLOCKS } from './core/scene.mjs';
 
-const $ = id => document.getElementById(id), dims = () => $('dim').checked, P = $('prague'), R = $('rostock');
+const $ = id => document.getElementById(id), dims = () => $('dim').checked;
 const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
-const q = new URLSearchParams(location.search).get('t');
-let shown = q ? new Date(q) : null, playing = 0, drawP, drawR;      // shown = null: follow the system time
+const q = new URLSearchParams(location.search).get('t'), sign = lon => SIGNS[Math.floor(lon / 30)], degree = lon => `${Math.floor(lon % 30)}° ${sign(lon)}`, age = p => p.elongation / 360 * 29.53;
+let shown = q ? new Date(q) : null, playing = 0;                     // shown = null: follow the system time
+const READ = {
+  prague: (p, time) => [time, (p.czechHour % 24).toFixed(1), sign(p.sun), `${sign(p.moon)}, day ${Math.floor(age(p))}`],
+  rostock: p => [degree(p.sun), degree(p.moon), `${age(p).toFixed(1)} days`, p.ruler],
+};
+const pages = Object.keys(READ).map(id => ({ id, clock: CLOCKS[id], section: $(id), canvas: $(id).querySelector('canvas'), read: $(id).querySelectorAll('dd'), seen: false, asked: false, draw: null }));
 
 const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-function ground(canvas, section, x, y, w, h) {                       // mean colour of a piece of the picture's edge
-  dot.drawImage(canvas, x * canvas.width, y * canvas.height, w * canvas.width, h * canvas.height, 0, 0, 1, 1);
-  const c = dot.getImageData(0, 0, 1, 1).data; section.style.background = `rgb(${c[0]},${c[1]},${c[2]})`;
-  section.classList.toggle('night', c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1 < 122);
+function ground({ canvas, section }) {                               // mean colour of the wall at the left edge of the picture
+  dot.drawImage(canvas, 0, 0, 0.012 * canvas.width, 0.8 * canvas.height, 0, 0, 1, 16);
+  const m = dot.getImageData(0, 0, 1, 16).data, c = [0, 1, 2].map(k => { let s = 0; for (let i = k; i < 64; i += 4) s += m[i] / 16; return Math.round(s); });
+  section.style.background = `rgb(${c})`; section.classList.toggle('night', c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1 < 122);
 }
 function fit(c, max) { const w = Math.min(max, Math.round(c.clientWidth * devicePixelRatio)), h = Math.round(w * c.clientHeight / c.clientWidth); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } }
 
 function show() {
-  const d = shown ?? new Date(), p = pose(+d);
-  if (drawP) { fit(P, 2400); const v = [1.5 * P.width / P.height, 1.5]; drawP([...stones([-v[0], -v[1]], v), ...pragueLayers(p)], pragueLight(dims() ? p : DAYLIGHT), v); ground(P, $('s1'), 0.02, 0.02, 0.07, 0.07); }
-  if (drawR) { fit(R, 1600); drawR(rostockLayers(), churchLight(dims() ? d.getHours() + d.getMinutes() / 60 : DAYLIGHT.hour), [1, 0.9]); ground(R, $('s2'), 0.1, 0.0, 0.3, 0.03); }
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12) - new Date(d.getFullYear(), 0, 0, 12)) / 864e5);
-  $('r1').textContent = time; $('r2').textContent = (p.czechHour % 24).toFixed(1); $('r3').textContent = SIGNS[Math.floor(p.sun / 30)]; $('r4').textContent = `${SIGNS[Math.floor(p.moon / 30)]}, day ${Math.floor(p.elongation / 360 * 29.53)}`;
+  const d = shown ?? new Date(), time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  for (const { clock, canvas, section, read, id, seen, draw } of pages) {
+    const p = clock.pose(+d), words = READ[id](p, time); words.forEach((w, i) => { read[i].textContent = w; });
+    canvas.setAttribute('aria-label', `${section.firstElementChild.textContent}: astronomical dial at ${time}, Sun in ${sign(p.sun)}, Moon in ${sign(p.moon)}`);
+    if (!seen || !draw) continue;
+    fit(canvas, 2400); const y = clock.edge + 0.04, v = [y * canvas.width / canvas.height, y];
+    draw([...clock.wall([-v[0], -v[1]], v), ...clock.layers(p)], clock.light(p, dims()), v); ground({ canvas, section });
+  }
   $('t1').textContent = `Time ${time}`; $('t2').textContent = d.toLocaleDateString([], { day: 'numeric', month: 'long' });
-  $('time').value = d.getHours() * 60 + d.getMinutes(); $('date').value = day;
-  P.setAttribute('aria-label', `Prague astronomical dial at ${time}, Sun in ${$('r3').textContent}, Moon in ${$('r4').textContent}`);
+  $('time').value = d.getHours() * 60 + d.getMinutes(); $('date').value = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12) - new Date(d.getFullYear(), 0, 0, 12)) / 864e5);
   $('now').setAttribute('aria-pressed', !shown); $('play').setAttribute('aria-pressed', !!playing);
 }
 const stop = () => { cancelAnimationFrame(playing); playing = 0; };
@@ -107,13 +118,17 @@ $('play').onclick = () => {
   playing = requestAnimationFrame(step);
 };
 setInterval(() => { if (!shown && !document.hidden) show(); }, 5000);
-new ResizeObserver(show).observe(P);
+const watch = new IntersectionObserver(async list => {
+  for (const { target, isIntersecting } of list) {
+    const page = pages.find(p => p.canvas === target); page.seen = isIntersecting;
+    if (isIntersecting && !page.asked) try {
+      page.asked = true; page.draw = await renderer(target, 'web/parts/', page.clock.parts); window.ready = true;
+    } catch (e) { page.section.append(`The picture could not be drawn: ${e.message}`); window.ready = true; }
+  }
+  show();
+}, { rootMargin: '100px' });
+for (const { canvas } of pages) { watch.observe(canvas); new ResizeObserver(show).observe(canvas); }
 show();
-try {
-  drawP = await renderer(P, 'web/parts/', PRAGUE); show();
-  drawR = await renderer(R, 'web/parts/', ROSTOCK); show();
-} catch (e) { $('s1').append(`The picture could not be drawn: ${e.message}`); }
-window.ready = true;
 </script>
 </body>
 </html>

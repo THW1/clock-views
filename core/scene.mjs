@@ -4,26 +4,28 @@
 //              wall, so light, shadow and dial always tell the same story. A lantern takes over at night.
 //              With dimming switched off, both clocks keep the light of DAYLIGHT, a late morning, day and night.
 //              Rostock hangs inside a church: window light that wanders with the hour, a lamp at night.
-// Invariants:  Sizes and heights are in plate radii and must match the canvas sizes in art/prague.js.
-//              Order in the list = order from the wall to the viewer.
+//              Everything a host needs to know about a clock is in CLOCKS, so web and Plasma need no code per clock.
+// Invariants:  Sizes and heights are in plate radii and must match the canvas sizes in art/prague.js and art/rostock.js.
+//              Order in the list = order from the wall to the viewer. fine = picture has this many times 860 pixels per radius.
 // Constraints: Also loaded by Plasma's QML engine: no generators, no flatMap, no {...object}, constants above their first use.
-// Related:     core/prague.mjs (angles), art/prague.js (sizes); drawn by web/render.mjs and plasma/qml/ClockView.qml.
+// Related:     core/prague.mjs and core/rostock.mjs (angles), art/ (sizes); drawn by web/render.mjs and plasma/qml/ClockView.qml.
 // === END CONTEXT ===
-import { sunOnWall, ECLIPTIC } from './prague.mjs';
+import { pose as praguePose, sunOnWall, ECLIPTIC } from './prague.mjs';
+import { pose as rostockPose } from './rostock.mjs';
+import { sin, cos } from './sky.mjs';
 
-export const PRAGUE = ['stone', 'moulding', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'];
+const PRAGUE = ['stone', 'moulding', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'];
 const U = 860, px = (w, h = w) => [w / U, h / U];
 const arm = (part, [w, b, r], angle, lift) => ({ part, size: [w, b + r], at: [0, (r - b) / 2], angle, lift });
 
-const TILE = 2.8;
 /** Tiles of the wall that cover the view from [left, bottom] to [right, top]. */
-export function stones([x0, y0], [x1, y1]) {
+function tiles(part, size, [x0, y0], [x1, y1]) {
   const out = [];
-  for (let y = Math.round(y0 / TILE); y <= Math.round(y1 / TILE); y++) for (let x = Math.round(x0 / TILE); x <= Math.round(x1 / TILE); x++) out.push({ part: 'stone', size: [TILE, TILE], at: [x * TILE, y * TILE] });
+  for (let y = Math.round(y0 / size); y <= Math.round(y1 / size); y++) for (let x = Math.round(x0 / size); x <= Math.round(x1 / size); x++) out.push({ part, size: [size, size], at: [x * size, y * size] });
   return out;
 }
 
-export function pragueLayers(p) {
+function pragueLayers(p) {
   return [
     { part: 'moulding', size: px(2560), lift: 0.02 },
     { part: 'czechRing', size: px(2030), angle: p.czech, lift: 0.012 },
@@ -46,10 +48,10 @@ function blend(lamps, sky, ground, shadow) {  // several lamps become one direct
   return { lamp: d.map(v => v / n), key: [0, 1, 2].map(i => lamps.reduce((s, l) => s + l.color[i], 0)), sky, ground, shadow };
 }
 
-/** Fixed light for "no dimming": use in place of the pose, and of the hour in the church. */
-export const DAYLIGHT = { hand: -25, dec: 0, hour: 10.33 };
+/** Fixed light for "no dimming", in place of the pose. */
+const DAYLIGHT = { hand: -25, dec: 0, hour: 10.33 };
 
-export function pragueLight(p) {
+function pragueLight(p) {
   const s = sunOnWall(p), up = s[1], direct = step(0, 0.12, up) * step(0, 0.2, s[2]), day = step(-0.22, 0.12, up), low = step(0.45, 0.02, up);
   return blend([
     { dir: s, color: mix([2.5, 2.35, 2.1], [2.6, 1.5, 0.75], low).map(v => v * direct) },
@@ -58,17 +60,38 @@ export function pragueLight(p) {
   ], mix([0.06, 0.07, 0.11], [0.62, 0.72, 0.86], day), mix([0.12, 0.08, 0.05], [0.42, 0.36, 0.29], day), 0.42 + 0.28 * Math.max(direct, 1 - day));
 }
 
-export const ROSTOCK = ['board', 'hours', 'crayfish'];   // look test: one sign only
-export const rostockLayers = () => [
-  { part: 'board', size: [2, 1.8] },
-  { part: 'hours', size: [2, 1.8], lift: 0.022 },
-  { part: 'crayfish', size: [2, 1.8], lift: 0.05 },
-];
+const ROSTOCK = ['bricks', 'front', 'carvings', 'moonDisc', 'moonRod', 'moonHead', 'sunDisc', 'sunRod', 'sunHead', 'hand', 'planets', 'sebes', 'fingers'];
+/** Place at this angle and distance from the centre for a part that has its own turn. */
+const away = (r, angle, own) => [r * sin(angle - own), r * cos(angle - own)];
 
-export function churchLight(hour) {
+function rostockLayers(p) {
+  return [
+    { part: 'front', size: px(2064), lift: 0.035 },
+    { part: 'carvings', size: px(2064), lift: 0.022 },
+    { part: 'moonRod', size: px(86, 362), at: [0, 0.62], angle: p.moonRod, lift: 0.022 },
+    { part: 'moonHead', size: px(114), at: [0, 0.7], angle: p.moonRod, lift: 0.03 },
+    { part: 'moonDisc', size: px(740), angle: p.moonRod, lift: 0.01 },
+    { part: 'sunRod', size: px(86, 362), at: [0, 0.62], angle: p.sunRod, lift: 0.03 },
+    { part: 'sunHead', size: px(198), at: [0, 0.7], angle: p.sunRod, lift: 0.038 },
+    { part: 'sunDisc', size: px(782), angle: p.sunRod, lift: 0.016 },
+    { part: 'hand', size: px(233, 1583), angle: p.hand, lift: 0.075 },
+    { part: 'planets', size: px(194), at: away(0.483, p.hand, p.planets), angle: p.planets, fine: 2 },
+    { part: 'sebes', size: px(162), at: away(-0.483, p.hand, 0), fine: 2 },
+    { part: 'fingers', size: px(233, 1583), angle: p.hand, lift: 0.012 },
+  ];
+}
+
+function churchLight({ hour }) {
   const day = step(5.5, 9, hour) * step(20, 16.5, hour), t = (hour - 12.5) / 8;
   return blend([
     { dir: [0.75 * Math.sin(t * 1.5) || 0.01, 0.55, 0.55], color: [1.35, 1.4, 1.45].map(v => v * day) },
     { dir: [-0.6, -0.35, 0.72], color: [1.5, 0.95, 0.5].map(v => v * (0.12 + 0.8 * (1 - day))) },
   ], mix([0.07, 0.07, 0.09], [0.5, 0.52, 0.56], day), mix([0.12, 0.08, 0.05], [0.26, 0.21, 0.17], day), 0.6);
 }
+
+/** What a host needs: parts to load, pose(ms), layers(pose), light(pose, dim), wall(from, to), and the half size of the
+ *  clock with its frame and, for the widget, without what is left out there. */
+export const CLOCKS = {
+  prague: { parts: PRAGUE, pose: praguePose, layers: pragueLayers, light: (p, dim) => pragueLight(dim ? p : DAYLIGHT), wall: (a, b) => tiles('stone', 2.8, a, b), edge: 1.47, alone: { edge: 1.165, skip: 1 } },
+  rostock: { parts: ROSTOCK, pose: rostockPose, layers: rostockLayers, light: (p, dim) => churchLight(dim ? p : DAYLIGHT), wall: (a, b) => tiles('bricks', 1.6, a, b), edge: 1.2, alone: { edge: 1.2, skip: 0 } },
+};

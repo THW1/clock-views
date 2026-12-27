@@ -10,10 +10,19 @@ Kirigami.FormLayout {
     id: root
     twinFormLayouts: parentLayout
     property alias formLayout: root
+    property string cfg_Clock
     property alias cfg_Dim: dim.checked
     property alias cfg_Size: size.value
     property alias cfg_Place: place.value
 
+    QQC2.ComboBox {
+        id: clock
+        Kirigami.FormData.label: "Clock:"
+        textRole: "text"; valueRole: "value"
+        model: [{ text: "Prague", value: "prague" }, { text: "Rostock, St. Marien", value: "rostock" }]
+        currentIndex: Math.max(0, model.findIndex(c => c.value === root.cfg_Clock))
+        onActivated: root.cfg_Clock = currentValue
+    }
     QQC2.CheckBox {
         id: dim
         Kirigami.FormData.label: "Light:"

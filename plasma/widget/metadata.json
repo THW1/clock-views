@@ -3,12 +3,12 @@
     "KPlugin": {
         "Authors": [ { "Name": "Thomas Hartmann" } ],
         "Category": "Date and Time",
-        "Description": "The Prague astronomical clock, running on your time",
+        "Description": "The astronomical clocks of Prague and Rostock, running on your time",
         "Icon": "preferences-system-time",
         "Id": "io.github.thw1.clockviews.widget",
         "License": "MIT",
-        "Name": "Prague Astronomical Clock",
-        "Version": "0.2"
+        "Name": "Astronomical Clock",
+        "Version": "0.3"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

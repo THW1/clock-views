@@ -7,7 +7,7 @@
 // Invariants:  Heights are in pixels of this part's canvas; normals come from their slope, so changing the
 //              canvas scale changes how steep a part looks.
 //              Light is never painted in. Only hollows are darkened, which holds for every light.
-// Related:     art/prague.js, art/rostock-cancer.js; the output format is read by shader/light.mjs.
+// Related:     art/prague.js, art/rostock.js; the output format is read by shader/light.mjs.
 // === END CONTEXT ===
 
 // ---- noise
@@ -95,14 +95,16 @@ export class Relief {
     return { m, x0, y0, bw, bh };
   }
 
-  /** Lay a shape on what is already there; z = at least this high, with level = exactly this high. color: [r,g,b] or (x, y, height above ground 0..1) => [r,g,b]. */
-  add(draw, { h = 0, bevel = 3, profile = 'flat', color, gold = 0, rough = 0, grain = 40, z = null, level = false } = {}) {
+  /** Lay a shape on what is already there; z = at least this high, with level = exactly this high. With merge the shape
+   *  shows only where it stands higher than what is there, so it grows out of the ground without an edge. color: [r,g,b] or (x, y, height above ground 0..1) => [r,g,b]. */
+  add(draw, { h = 0, bevel = 3, profile = 'flat', color, gold = 0, rough = 0, grain = 40, z = null, level = false, merge = false } = {}) {
     const M = this.mask(draw); if (!M) return this;
     const { m, x0, y0, bw, bh } = M, D2 = h || z !== null ? distance(m, bw, bh) : null, f = PROFILE[profile];
     for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
-      const a = m[j * bw + i]; if (!a) continue;
+      let a = m[j * bw + i]; if (!a) continue;
       const x = i + x0, y = j + y0, k = y * this.w + x, t = D2 ? f(Math.min(1, Math.max(0, Math.sqrt(D2[j * bw + i]) - 0.5) / bevel)) : 0;
       const target = (z === null ? this.H[k] : level ? z : Math.max(this.H[k], z)) + h * t + (rough ? rough * (fbm(x / grain, y / grain) - 0.5) : 0);
+      if (merge) { a *= Math.min(1, Math.max(0, target - this.H[k])); if (!a) continue; }
       this.H[k] += (target - this.H[k]) * a;
       if (color) {
         const c = typeof color === 'function' ? color(x, y, t) : color, A = this.A[k], out = a + A * (1 - a);

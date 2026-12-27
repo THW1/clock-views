@@ -2,12 +2,12 @@
     "KPackageStructure": "Plasma/Wallpaper",
     "KPlugin": {
         "Authors": [ { "Name": "Thomas Hartmann" } ],
-        "Description": "The Prague astronomical clock, running on your time",
+        "Description": "The astronomical clocks of Prague and Rostock, running on your time",
         "Icon": "preferences-system-time",
         "Id": "io.github.thw1.clockviews",
         "License": "MIT",
         "Name": "Clock Views",
-        "Version": "0.2"
+        "Version": "0.3"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell"
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # === CONTEXT ===
 # Purpose:     Installs wallpaper and widget in a real Plasma session (KWin without a display, plasmashell, lock screen)
-#              and checks what only exists there: battery, full-screen windows, lock screen, the widget.
+#              and checks what only exists there: battery, full-screen windows, lock screen, the widget, the settings.
 # Decisions:   Taken over from Solar Views. Counts redraws from outside: the installed copy gets one extra line that logs
 #              each of them, and ten times shorter intervals, so that a pause shows quickly.
 #              The battery is a stand-in for UPower on a private system bus (python-dbusmock).
@@ -41,7 +41,7 @@ python3 -m dbusmock --system --template upower --parameters '{"OnBattery": false
 upower AddDischargingBattery BAT0 "Test battery" 50.0 3600
 $(find /usr/lib* -name org_kde_powerdevil 2>/dev/null | head -1) > "$CLOCK_SESSION/power.log" 2>&1 & sleep 2
 cp -r "$src" "$CLOCK_SESSION/src"; cd "$CLOCK_SESSION/src"
-sed -i 's|^    function refresh() {|&\n        console.warn("CLOCK redraw", wall ? "wall" : "widget", ready, width, height);|' plasma/qml/ClockView.qml
+sed -i 's|^    function refresh() {|&\n        console.warn("CLOCK redraw", wall ? "wall" : "widget", ready, clock, width, height);|' plasma/qml/ClockView.qml
 sed -i 's|? 20000 : 5000|? 2000 : 500|' plasma/wallpaper/contents/ui/main.qml
 sed -i 's|property int interval: 5000|property int interval: 500|' plasma/qml/ClockView.qml
 plasma/install.sh || fail "not installable"
@@ -50,6 +50,9 @@ plasmashell --no-respawn > "$log" 2>&1 & shell=$!
 for i in $(seq 60); do sleep 1; shellcall "print(desktops().length)" 2>/dev/null | grep -q "'1" && break; done
 shellcall 'for (const d of desktops()) d.wallpaperPlugin = "io.github.thw1.clockviews";' > /dev/null
 for i in $(seq 60); do sleep 1; [ "$(count 'wall true')" -gt 5 ] && break; done
+shellcall 'const d = desktops()[0]; d.currentConfigGroup = ["Wallpaper", "io.github.thw1.clockviews", "General"]; d.writeConfig("Clock", "rostock"); d.reloadConfig();' > /dev/null
+for i in $(seq 40); do sleep 1; [ "$(count 'wall true rostock')" -gt 5 ] && break; done
+n=$(count 'wall true rostock'); echo "changed to Rostock: $n redraws"; [ "$n" -gt 5 ] || fail "clock cannot be changed"
 n=$(redraws 6); echo "mains: $n redraws in 6 s"; [ "$n" -ge 8 ] || fail "clock does not run"
 upower UpdateProperties org.freedesktop.UPower '{"OnBattery": <true>}'
 sleep 2; n=$(redraws 6); echo "battery: $n redraws in 6 s"; [ "$n" -ge 1 ] && [ "$n" -le 4 ] || fail "battery not noticed"
@@ -70,5 +73,19 @@ kill $shell; window showFullScreen
 $(find /usr/lib* -name kscreenlocker_greet 2>/dev/null | head -1) --testing >> "$log" 2>&1 & lock=$!
 n=$(count 'wall true'); for i in $(seq 40); do sleep 1; [ "$(count 'wall true')" -gt $((n + 5)) ] && break; done
 n=$(redraws 6); kill $win $lock; echo "lock screen over a full-screen window: $n redraws in 6 s"; [ "$n" -ge 8 ] || fail "lock screen stands still"
+python3 - <<'PY' || fail "settings pages"
+import sys, pathlib
+from PySide6.QtCore import QUrl
+from PySide6.QtWidgets import QApplication
+from PySide6.QtQml import QQmlApplicationEngine, QQmlComponent
+app = QApplication(sys.argv); engine = QQmlApplicationEngine(); engine.rootContext().setContextProperty("parentLayout", None)
+def combo(o): return next((c for c in o.findChildren(object) if c.property("valueRole") == "value"), None)
+for page in ("wallpaper/contents/ui/config.qml", "widget/contents/ui/configGeneral.qml"):
+    c = QQmlComponent(engine, QUrl.fromLocalFile(str(pathlib.Path("plasma/out", page).resolve())))
+    o = c.createWithInitialProperties({"cfg_Clock": "rostock"}); assert o, c.errorString()
+    box = combo(o); assert box and box.property("currentText").startswith("Rostock"), page
+    o.setProperty("cfg_Clock", "prague"); assert box.property("currentText") == "Prague", page
+print("settings pages ok")
+PY
 ! grep -E "clockviews.*(Error|not a type|not installed|Unable|undefined)" "$log" || fail "QML messages"
 echo "all ok"

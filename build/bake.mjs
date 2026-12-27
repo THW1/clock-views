@@ -15,7 +15,7 @@ import puppeteer from 'puppeteer-core';
 const root = new URL('../', import.meta.url).pathname, out = root + 'web/parts/';
 const PARTS = {
   'art/prague.js': ['stone', 'moulding', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'],
-  'art/rostock-cancer.js': ['board', 'hours', 'crayfish'],
+  'art/rostock.js': ['bricks', 'front', 'carvings', 'moonDisc', 'moonRod', 'moonHead', 'sunDisc', 'sunRod', 'sunHead', 'hand', 'planets', 'sebes', 'fingers'],
 };
 const chrome = [process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => p && existsSync(p));
 const server = createServer(async (q, r) => {

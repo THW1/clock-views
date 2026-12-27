@@ -5,7 +5,7 @@
 #              picture equals the one of the web renderer.
 # Decisions:   Only WallpaperItem is replaced by a stand-in. The real modules are tested by tests/session.sh.
 # Constraints: PySide6 and an OpenGL driver (software Mesa works). Run plasma/install.sh --pack before.
-# Usage:       TZ=Europe/Berlin python3 tests/test_plasma.py [web.png]     web.png from tests/web_picture.mjs
+# Usage:       TZ=Europe/Berlin python3 tests/test_plasma.py [prague.png rostock.png]     pictures from tests/web_picture.mjs
 # === END CONTEXT ===
 import pathlib, re, sys, tempfile, time
 import xml.etree.ElementTree as ET
@@ -14,13 +14,13 @@ from PySide6.QtGui import QGuiApplication, QImage
 from PySide6.QtQuick import QQuickView
 
 out = pathlib.Path(__file__).parent.parent / "plasma/out"
-kinds = {"Int": int, "Bool": lambda v: v == "true"}
+kinds = {"Int": int, "Bool": lambda v: v == "true", "String": str}
 def settings(kind, page):
     c = out / kind / "contents"
     entries = [e for e in ET.parse(c / "config/main.xml").iter() if e.tag.endswith("entry")]
     found = {e.get("name"): kinds[e.get("type")](next(x.text for x in e if x.tag.endswith("default"))) for e in entries}
     main, config = (c / "ui/main.qml").read_text(), (c / f"ui/{page}.qml").read_text()
-    assert set(found) == set(re.findall(r"configuration\.([A-Z]\w+)", main)) == set(re.findall(r"cfg_(\w+)[:\n]", config)), kind
+    assert set(found) == set(re.findall(r"configuration\.([A-Z]\w+)", main)) == set(re.findall(r"property \w+ cfg_(\w+)", config)), kind
     return found
 defaults = settings("wallpaper", "config"); settings("widget", "configGeneral")
 print("settings ok")
@@ -57,16 +57,21 @@ view = out / "wallpaper/contents/ui/ClockView.qml"
 v = show(view, 600, 600, {"fixedTime": 1791191400000.0, "size": 0.98}); c = wait(v)      # 5 October 2026, 11:10 in Berlin
 def angle(part): return next(l["angle"] for l in c.property("layers").toVariant() if l.get("part") == part)
 assert abs(angle("numerals") + 15) < .01 and abs(angle("sunArm") + 27.5) < .01, "summer time"
-v.grabWindow(); img = v.grabWindow().convertToFormat(QImage.Format_RGB888)
+v.grabWindow(); prague = v.grabWindow()
 c.setProperty("fixedTime", 1798366200000.0)                                                # 27 December 2026, 11:10
 assert abs(angle("numerals")) < .01 and abs(angle("sunArm") + 12.5) < .01, "winter time"
 print("time zones ok")
-if len(sys.argv) > 1:
-    web = QImage(sys.argv[1]).convertToFormat(QImage.Format_RGB888); assert web.size() == img.size()
+c.setProperty("clock", "rostock"); c.setProperty("fixedTime", 1791191400000.0); wait(v)
+assert abs(angle("hand") + 12.5) < .01, "Rostock shows the wall time"
+v.grabWindow(); rostock = v.grabWindow(); v.close()
+print("change of clock ok")
+for name, web, img in zip(("Prague", "Rostock"), sys.argv[1:], (prague, rostock)):
+    web, img = (i.convertToFormat(QImage.Format_RGB888) for i in (QImage(web), img)); assert web.size() == img.size()
     a, b = bytes(web.constBits()), bytes(img.constBits()); diff = sum(abs(x - y) for x, y in zip(a, b)) / len(a)
-    print(f"mean difference to the web picture: {diff:.2f} of 255"); assert diff < 4
-v.close()
-w = show(out / "widget/contents/ui/ClockView.qml", 300, 300, {"wall": False, "size": 0.98}); wait(w)
-assert w.grabWindow().pixelColor(3, 3).rgb() == w.color().rgb(), "corner of the widget is not transparent"
+    print(f"{name}, mean difference to the web picture: {diff:.2f} of 255"); assert diff < 4
+for name in ("prague", "rostock"):
+    w = show(out / "widget/contents/ui/ClockView.qml", 300, 300, {"clock": name, "wall": False, "size": 0.9}); wait(w)
+    assert w.grabWindow().pixelColor(3, 3).rgb() == w.color().rgb(), "corner of the widget is not transparent"
+    w.close()
 assert not messages, messages
 print("widget ok")

@@ -1,5 +1,5 @@
 // === CONTEXT ===
-// Purpose:     Plasma entry point of the desktop widget: the round dial alone, transparent outside.
+// Purpose:     Plasma entry point of the desktop widget: the clock alone, transparent outside.
 // Related:     config/main.xml, ui/configGeneral.qml. ClockView comes from plasma/qml (see plasma/install.sh).
 // Tests:       tests/test_plasma.py, tests/session.sh
 // === END CONTEXT ===
@@ -16,6 +16,7 @@ PlasmoidItem {
         Layout.preferredWidth: 420; Layout.preferredHeight: 420
         wall: false
         size: 0.98
+        clock: Plasmoid.configuration.Clock
         dim: Plasmoid.configuration.Dim
     }
 }
