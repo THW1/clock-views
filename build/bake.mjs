@@ -15,6 +15,7 @@ import puppeteer from 'puppeteer-core';
 const root = new URL('../', import.meta.url).pathname, out = root + 'web/parts/';
 const PARTS = {
   'art/prague.js': ['stone', 'moulding', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'],
+  'art/prague-calendar.js': ['manesPlate', 'manesArms', 'manesFrame', 'manesPointer', 'philosopher', 'michael', 'astronomer', 'chronicler'],
   'art/rostock.js': ['bricks', 'front', 'carvings', 'moonDisc', 'moonRod', 'moonHead', 'sunDisc', 'sunRod', 'sunHead', 'hand', 'planets', 'needle', 'sebes', 'fingers'],
   'art/rostock-calendar.js': ['calFront', 'calCarvings', 'calDisc', 'calLengths', 'calHub', 'calHands', 'calMan'],
 };

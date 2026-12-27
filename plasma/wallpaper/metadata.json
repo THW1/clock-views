@@ -7,7 +7,7 @@
         "Id": "io.github.thw1.clockviews",
         "License": "MIT",
         "Name": "Clock Views",
-        "Version": "0.4"
+        "Version": "0.5"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell"
 }

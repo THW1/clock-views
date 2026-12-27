@@ -84,7 +84,7 @@ for page in ("wallpaper/contents/ui/config.qml", "widget/contents/ui/configGener
     c = QQmlComponent(engine, QUrl.fromLocalFile(str(pathlib.Path("plasma/out", page).resolve())))
     o = c.createWithInitialProperties({"cfg_Clock": "rostock"}); assert o, c.errorString()
     box = combo(o); assert box and box.property("currentText") == "Rostock, dial", page
-    o.setProperty("cfg_Clock", "prague"); assert box.property("currentText") == "Prague", page
+    o.setProperty("cfg_Clock", "prague"); assert box.property("currentText") == "Prague, dial", page
 print("settings pages ok")
 PY
 ! grep -E "clockviews.*(Error|not a type|not installed|Unable|undefined)" "$log" || fail "QML messages"

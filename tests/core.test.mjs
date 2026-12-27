@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as A from 'astronomy-engine';
 import { sunLongitude, moonLongitude } from '../core/sky.mjs';
 import { pose, radius, altitudeCircle, sunOnWall } from '../core/prague.mjs';
+import { pose as plate, DAYS, onDisc as onPlate, ofMonth, dayOfPlate, sundayLetter } from '../core/prague-calendar.mjs';
 import { pose as rostock, PLANETS } from '../core/rostock.mjs';
 import { pose as calendar, NAMES, yearRow, sunrise, dayOfDisc, onDisc, INDEX, FIRST, LAST } from '../core/calendar.mjs';
 
@@ -41,6 +42,22 @@ test('Sun crosses the painted horizon at Old Czech 24', () => {
 });
 
 test('tropics', () => { assert.equal(radius(23.439), 1); assert.ok(Math.abs(radius(-23.439) - 0.431) < 0.001); });
+
+// commons.wikimedia.org: "Prague Town Hall Clock 2021 16.jpg", Sunday 24 October 2021, 11:50
+test('Prague calendar photo of 24 October 2021', () => {
+  const p = plate(Date.UTC(2021, 9, 24, 9, 50), CEST);
+  near(p.disc + onPlate(dayOfPlate(2021, 9, 24)), 0, 0.01, 'row of 24 October under the pointer');
+  near(p.disc + ofMonth(9), 8.2, 1.5, 'October picture'); near(p.disc + ofMonth(10), -21.3, 1.5, 'November picture');       // measured on the photo, which is taken from the side
+  assert.equal(p.letter, 'c'); assert.equal(p.sundays, 'c', 'a Sunday has the Sunday letter');
+});
+
+test('Prague calendar: writing, leap year, midnight', () => {
+  assert.deepEqual(DAYS.map(m => m.length), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]); assert.ok(DAYS.flat().every(d => d.length === 2 && d[0] && d[1]));
+  for (const [m, d, name, syllable] of [[0, 1, 'Nový rok', 'Ob'], [6, 6, 'M. Jana Husi', 'Jan'], [8, 28, 'S. Václava muč.', 'Vác'], [11, 6, 'Mikuláše bisk.', 'sMi'], [11, 27, 'Jana evang.', 'dil']]) { const p = plate(Date.UTC(2026, m, d, 11), CET); assert.deepEqual([p.name, p.syllable], [name, syllable]); }
+  assert.deepEqual([23, 24, 25, 26, 29].map(d => plate(Date.UTC(2028, 1, d, 11), CET).day), [54, 55, 55, 56, 59], 'rests one night on 24 February');
+  assert.equal(plate(Date.UTC(2028, 2, 1, 11), CET).day, 60); assert.equal(plate(Date.UTC(2026, 11, 31, 23, 30), CET).day, 1, 'new day at midnight of the zone');
+  for (let y = 2020; y < 2060; y++) for (let m = 0; m < 12; m++) for (let d = 1; d <= 28; d += 9) { const late = m > 1 || (m === 1 && d > 24); assert.equal(plate(Date.UTC(y, m, d, 11), CET).letter === sundayLetter(y).at(late ? -1 : 0), new Date(Date.UTC(y, m, d)).getUTCDay() === 0, `Sunday letter ${y}-${m + 1}-${d}`); }
+});
 
 // commons.wikimedia.org: "Astronomische Uhr St. Marien–Kirche Rostock.jpg", 30 September 2019, the dial shows about 17:08
 test('Rostock photo of 30 September 2019', () => {

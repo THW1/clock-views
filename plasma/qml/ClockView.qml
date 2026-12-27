@@ -30,7 +30,7 @@ Item {
     property double fixedTime: 0        // ms since 1970; > 0 stops the clock (tests)
 
     readonly property var kind: Scene.CLOCKS[clock] ?? Scene.CLOCKS.prague
-    readonly property real edge: wall ? kind.edge : kind.alone.edge
+    readonly property real edge: wall ? kind.edge : kind.alone
     readonly property real unit: Math.max(1, Math.min(width, height) * size / 2 / edge)    // pixels per plate radius
     readonly property real cx: { const r = edge * unit; return width > 2 * r ? r + (width - 2 * r) * place : width / 2; }
     readonly property real cy: height / 2
@@ -47,7 +47,7 @@ Item {
         Date.timeZoneUpdated();         // Qt keeps the time zone from the start of the program; the user may have travelled
         const p = kind.pose(fixedTime > 0 ? fixedTime : Date.now()), parts = kind.layers(p);
         light = kind.light(p, dim);
-        layers = wall ? kind.wall([-cx / unit, (cy - height) / unit], [(width - cx) / unit, cy / unit]).concat(parts) : parts.slice(kind.alone.skip);
+        layers = wall ? kind.wall([-cx / unit, (cy - height) / unit], [(width - cx) / unit, cy / unit]).concat(parts) : parts.filter(l => !l.frame);
     }
     onWidthChanged: Qt.callLater(refresh)
     onHeightChanged: Qt.callLater(refresh)

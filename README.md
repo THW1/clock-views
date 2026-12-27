@@ -2,8 +2,7 @@
 
 Famous astronomical clocks as running clocks for web pages and the KDE Plasma desktop: Prague and Rostock (St. Marien).
 
-**State:** the dials of Prague and Rostock and the Rostock calendar run on the web and in Plasma. Not there yet: the Prague calendar
-plate and the moving figures.
+**State:** dial and calendar of both clocks run on the web and in Plasma. Not there yet: the moving figures.
 
 **Demo:** https://thw1.github.io/clock-views/
 
@@ -27,7 +26,7 @@ If nothing changes after an update: `systemctl --user restart plasma-plasmashell
 
 | Setting | Meaning |
 |---|---|
-| Clock | Prague; Rostock, dial; Rostock, calendar; Rostock, calendar, today close up |
+| Clock | Prague, dial; Prague, calendar; Prague, calendar, today close up; Rostock, dial; Rostock, calendar; Rostock, calendar, today close up |
 | Dim with the day | The light follows the day; off: always daylight |
 | Size | Wallpaper: size of the clock in percent of the screen height |
 | Place | Wallpaper: left, middle or right, for example to keep clear of the password field |
@@ -41,6 +40,18 @@ The clock redraws every 5 seconds, every 20 on battery, and not at all behind a 
 - The hand shows the time of your computer, in your time zone.
 - The sky behind it is drawn as if the clock hung there: blue means day. The latitude stays Prague's, because the plate is painted for it.
 - In summer time the Roman ring turns by one hour, so XII no longer stands at the top. The Sun keeps its true place in the sky.
+
+**Prague, calendar**
+
+- The plate turns once a year, one day at midnight. The pointer at the top shows, from the inside out: day of the month, letter of the
+  day, name of the day, and a syllable of the Cisiojan. The twelve syllable verses of the 16th century helped to remember the feasts.
+- One letter from a to g stands for all Sundays of a year. In a leap year the plate rests one night on 24 February, as on the clock.
+- **Names and syllables:** the plate painted by Josef Mánes in 1866, after the table by Stan Marušák on
+  [orloj.eu](https://www.orloj.eu/cs/kalendarium_rozdily.htm). The copy on the tower differs in about 100 names. Which feasts are red was read
+  from a photo of the copy and may be incomplete.
+- The pictures of the months and signs are drawn after Mánes (died 1871), simplified; the children beside the signs wear a sash here.
+- Beside the plate, from the left: Philosopher, Archangel Michael, Astronomer, Chronicler. They stand closer to the plate than on
+  the tower. The carved leaves and the two crouching men are drawn freely.
 
 **Rostock**
 
@@ -86,5 +97,6 @@ GitHub runs all tests on every push, among them both Plasma packages in a real P
 ## Licence
 
 MIT, code and drawings. The drawings are made from scratch; photos of the clocks were used to measure and compare, not traced.
-The lettering is drawn with Cinzel, on the calendar disc with UnifrakturMaguntia and Abril Fatface. The demo page uses
+The pictures of the Prague calendar follow paintings of Josef Mánes, which are in the public domain.
+The lettering is drawn with Cinzel, on the calendars with UnifrakturMaguntia and Abril Fatface. The demo page uses
 Grenze Gotisch and Alegreya Sans. All these fonts are under the SIL Open Font License; those of the page lie in `web/fonts/`.

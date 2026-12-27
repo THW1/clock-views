@@ -4,13 +4,15 @@
 //              wall, so light, shadow and dial always tell the same story. A lantern takes over at night.
 //              With dimming switched off, both clocks keep the light of DAYLIGHT, a late morning, day and night.
 //              Rostock hangs inside a church: window light that wanders with the hour, a lamp at night.
+//              Layers marked frame belong to the building; the widget leaves them out.
 //              Everything a host needs to know about a clock is in CLOCKS, so web and Plasma need no code per clock.
 // Invariants:  Sizes and heights are in plate radii and must match the canvas sizes in art/.
 //              Order in the list = order from the wall to the viewer. fine = picture has this many times 860 pixels per radius.
 // Constraints: Also loaded by Plasma's QML engine: no generators, no flatMap, no {...object}, constants above their first use.
-// Related:     core/prague.mjs, core/rostock.mjs and core/calendar.mjs (angles), art/ (sizes); drawn by web/render.mjs and plasma/qml/ClockView.qml.
+// Related:     core/prague.mjs, core/prague-calendar.mjs, core/rostock.mjs and core/calendar.mjs (angles), art/ (sizes); drawn by web/render.mjs and plasma/qml/ClockView.qml.
 // === END CONTEXT ===
 import { pose as praguePose, sunOnWall, ECLIPTIC } from './prague.mjs';
+import { pose as platePose } from './prague-calendar.mjs';
 import { pose as rostockPose } from './rostock.mjs';
 import { pose as calendarPose, INDEX } from './calendar.mjs';
 import { sin, cos } from './sky.mjs';
@@ -28,7 +30,7 @@ function tiles(part, size, [x0, y0], [x1, y1]) {
 
 function pragueLayers(p) {
   return [
-    { part: 'moulding', size: px(2560), lift: 0.02 },
+    { part: 'moulding', size: px(2560), lift: 0.02, frame: true },
     { part: 'czechRing', size: px(2030), angle: p.czech, lift: 0.012 },
     { part: 'plate', size: px(1772) },
     { part: 'numerals', size: px(1772), angle: p.roman, lift: 0.008 },
@@ -59,6 +61,21 @@ function pragueLight(p) {
     { dir: [0.25, 0.7, 0.67], color: [0.35, 0.42, 0.5].map(v => v * day) },
     { dir: [-0.42, 0.5, 0.75], color: [0.85, 0.5, 0.24].map(v => v * (1 - day)) },
   ], mix([0.06, 0.07, 0.11], [0.62, 0.72, 0.86], day), mix([0.12, 0.08, 0.05], [0.42, 0.36, 0.29], day), 0.42 + 0.28 * Math.max(direct, 1 - day));
+}
+
+const PLATE = ['stone', 'manesPlate', 'manesArms', 'manesFrame', 'philosopher', 'michael', 'astronomer', 'chronicler', 'manesPointer'];
+
+function plateLayers(p) {
+  return [
+    { part: 'manesPlate', size: px(1730), angle: p.disc, fine: 2 },
+    { part: 'manesArms', size: px(466), lift: 0.012, fine: 2 },
+    { part: 'manesFrame', size: px(3354, 2752), lift: 0.06, frame: true },
+    { part: 'philosopher', size: px(516, 860), at: [-1.66, 0.13], lift: 0.05, frame: true },
+    { part: 'michael', size: px(688, 1376), at: [-1.3, 0.43], lift: 0.05, frame: true },
+    { part: 'astronomer', size: px(516, 860), at: [1.32, 0.13], lift: 0.05, frame: true },
+    { part: 'chronicler', size: px(516, 860), at: [1.66, 0.13], lift: 0.05, frame: true },
+    { part: 'manesPointer', size: px(86, 240), at: [0, 0.955], lift: 0.035 },
+  ];
 }
 
 const ROSTOCK = ['bricks', 'front', 'carvings', 'moonDisc', 'moonRod', 'moonHead', 'sunDisc', 'sunRod', 'sunHead', 'hand', 'planets', 'needle', 'sebes', 'fingers'];
@@ -100,7 +117,7 @@ function calendarLayers(p) {
 }
 /** The same with this point in the middle: where the staff meets the day. */
 function closer(layers, x, y) {
-  return layers.map(l => { const a = l.angle ?? 0, at = l.at ?? [0, 0]; return { part: l.part, size: l.size, angle: l.angle, lift: l.lift, fine: l.fine, at: [at[0] - x * cos(a) + y * sin(a), at[1] - x * sin(a) - y * cos(a)] }; });
+  return layers.map(l => { const a = l.angle ?? 0, at = l.at ?? [0, 0]; return { part: l.part, size: l.size, angle: l.angle, lift: l.lift, fine: l.fine, frame: l.frame, at: [at[0] - x * cos(a) + y * sin(a), at[1] - x * sin(a) - y * cos(a)] }; });
 }
 const DAY_AT = [0.6 * sin(INDEX) - 0.03, 0.6 * cos(INDEX)];
 
@@ -115,10 +132,12 @@ function churchLight({ hour }) {
 const churchBy = (p, dim) => churchLight(dim ? p : DAYLIGHT);
 
 /** What a host needs: parts to load, pose(ms), layers(pose), light(pose, dim), wall(from, to), and the half size of the
- *  clock with its frame and, for the widget, without what is left out there. */
+ *  clock with its frame (edge) and without it, for the widget (alone). */
 export const CLOCKS = {
-  prague: { parts: PRAGUE, pose: praguePose, layers: pragueLayers, light: (p, dim) => pragueLight(dim ? p : DAYLIGHT), wall: (a, b) => tiles('stone', 2.8, a, b), edge: 1.47, alone: { edge: 1.165, skip: 1 } },
-  rostock: { parts: ROSTOCK, pose: rostockPose, layers: rostockLayers, light: churchBy, wall: (a, b) => tiles('bricks', 1.6, a, b), edge: 1.2, alone: { edge: 1.2, skip: 0 } },
-  calendar: { parts: CALENDAR, pose: calendarPose, layers: calendarLayers, light: churchBy, wall: (a, b) => tiles('bricks', 1.6, a, b), edge: 1.2, alone: { edge: 1.2, skip: 0 } },
-  day: { parts: CALENDAR, pose: calendarPose, layers: p => closer(calendarLayers(p), DAY_AT[0], DAY_AT[1]), light: churchBy, wall: (a, b) => tiles('bricks', 1.6, a, b), edge: 0.25, alone: { edge: 0.25, skip: 0 } },
+  prague: { parts: PRAGUE, pose: praguePose, layers: pragueLayers, light: (p, dim) => pragueLight(dim ? p : DAYLIGHT), wall: (a, b) => tiles('stone', 2.8, a, b), edge: 1.47, alone: 1.165 },
+  pragueCalendar: { parts: PLATE, pose: platePose, layers: plateLayers, light: (p, dim) => pragueLight(dim ? p : DAYLIGHT), wall: (a, b) => tiles('stone', 2.8, a, b), edge: 1.44, alone: 1.05 },
+  pragueDay: { parts: PLATE, pose: platePose, layers: p => closer(plateLayers(p), 0, 0.72), light: (p, dim) => pragueLight(dim ? p : DAYLIGHT), wall: (a, b) => tiles('stone', 2.8, a, b), edge: 0.33, alone: 0.33 },
+  rostock: { parts: ROSTOCK, pose: rostockPose, layers: rostockLayers, light: churchBy, wall: (a, b) => tiles('bricks', 1.6, a, b), edge: 1.2, alone: 1.2 },
+  calendar: { parts: CALENDAR, pose: calendarPose, layers: calendarLayers, light: churchBy, wall: (a, b) => tiles('bricks', 1.6, a, b), edge: 1.2, alone: 1.2 },
+  day: { parts: CALENDAR, pose: calendarPose, layers: p => closer(calendarLayers(p), DAY_AT[0], DAY_AT[1]), light: churchBy, wall: (a, b) => tiles('bricks', 1.6, a, b), edge: 0.25, alone: 0.25 },
 };

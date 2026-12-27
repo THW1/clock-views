@@ -115,6 +115,16 @@ export class Relief {
     return this;
   }
 
+  /** Lay a smaller relief on top, its corner at x0, y0. */
+  stamp(o, x0, y0) {
+    for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) {
+      const i = y * o.w + x, a = o.A[i]; if (!a) continue;
+      const k = (y + y0) * this.w + x + x0; this.H[k] += o.H[i] * a; this.G[k] = this.G[k] * (1 - a) + o.G[i] * a; this.A[k] = a + this.A[k] * (1 - a);
+      for (let q = 0; q < 3; q++) this.C[k * 3 + q] = o.C[i * 3 + q] * a + this.C[k * 3 + q] * (1 - a);
+    }
+    return this;
+  }
+
   /** Cut a groove; soft = width of the edge. tint darkens what is cut. */
   cut(draw, depth, soft = 2, tint = 0.25) {
     const M = this.mask(draw, soft); if (!M) return this;
