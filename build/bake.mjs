@@ -4,7 +4,7 @@
 // Decisions:   Needs a real browser for exact curves and letters, so it drives the installed Chrome.
 //              WebP, because relief as PNG is about five times larger.
 // Constraints: Chrome or Chromium; set CHROME to its path if it is not found.
-// Related:     art/*.js draw, web/clock.mjs reads web/parts/.
+// Related:     art/*.js draw, web/render.mjs and plasma/qml/ClockView.qml read web/parts/.
 // Usage:       node build/bake.mjs [part name ...]     without names: all parts
 // === END CONTEXT ===
 import { createServer } from 'node:http';
@@ -14,7 +14,7 @@ import puppeteer from 'puppeteer-core';
 
 const root = new URL('../', import.meta.url).pathname, out = root + 'web/parts/';
 const PARTS = {
-  'art/prague.js': ['wall', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'],
+  'art/prague.js': ['stone', 'moulding', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'],
   'art/rostock-cancer.js': ['board', 'hours', 'crayfish'],
 };
 const chrome = [process.env.CHROME, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => p && existsSync(p));

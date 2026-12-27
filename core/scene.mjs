@@ -6,17 +6,26 @@
 //              Rostock hangs inside a church: window light that wanders with the hour, a lamp at night.
 // Invariants:  Sizes and heights are in plate radii and must match the canvas sizes in art/prague.js.
 //              Order in the list = order from the wall to the viewer.
-// Related:     core/prague.mjs (angles), art/prague.js (sizes), web/render.mjs (drawing).
+// Constraints: Also loaded by Plasma's QML engine: no generators, no flatMap, constants above their first use.
+// Related:     core/prague.mjs (angles), art/prague.js (sizes); drawn by web/render.mjs and plasma/qml/ClockView.qml.
 // === END CONTEXT ===
-import { sunOnWall, ECLIPTIC } from '../core/prague.mjs';
+import { sunOnWall, ECLIPTIC } from './prague.mjs';
 
-export const PRAGUE = ['wall', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'];
+export const PRAGUE = ['stone', 'moulding', 'plate', 'numerals', 'czechRing', 'zodiacRing', 'sunArm', 'moonArm', 'starArm', 'sun', 'hub'];
 const U = 860, px = (w, h = w) => [w / U, h / U], arm = ([w, b, r]) => ({ size: [w, b + r], at: [0, (r - b) / 2] });
+
+const TILE = 2.8;
+/** Tiles of the wall that cover the view from [left, bottom] to [right, top]. */
+export function stones([x0, y0], [x1, y1]) {
+  const out = [];
+  for (let y = Math.round(y0 / TILE); y <= Math.round(y1 / TILE); y++) for (let x = Math.round(x0 / TILE); x <= Math.round(x1 / TILE); x++) out.push({ part: 'stone', size: [TILE, TILE], at: [x * TILE, y * TILE] });
+  return out;
+}
 
 export function pragueLayers(p) {
   const on = (r, a) => ({ angle: a, at: [0, r] });
   return [
-    { part: 'wall', size: [3.4, 3.4] },
+    { part: 'moulding', size: px(2560), lift: 0.02 },
     { part: 'czechRing', size: px(2030), angle: p.czech, lift: 0.012 },
     { part: 'plate', size: px(1772) },
     { part: 'numerals', size: px(1772), angle: p.roman, lift: 0.008 },
@@ -34,7 +43,7 @@ const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 function blend(lamps, sky, ground, shadow) {  // several lamps become one direction with their summed colour
   const w = lamps.map(l => Math.max(...l.color)), d = [0, 1, 2].map(i => lamps.reduce((s, l, k) => s + l.dir[i] * w[k], 0)), n = Math.hypot(...d);
-  return { L: d.map(v => v / n), key: [0, 1, 2].map(i => lamps.reduce((s, l) => s + l.color[i], 0)), sky, ground, shadow };
+  return { lamp: d.map(v => v / n), key: [0, 1, 2].map(i => lamps.reduce((s, l) => s + l.color[i], 0)), sky, ground, shadow };
 }
 
 /** Fixed light for "no dimming": use in place of the pose, and of the hour in the church. */

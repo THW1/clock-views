@@ -7,14 +7,16 @@
 // Invariants:  Heights are in pixels of this part's canvas; normals come from their slope, so changing the
 //              canvas scale changes how steep a part looks.
 //              Light is never painted in. Only hollows are darkened, which holds for every light.
-// Related:     art/prague.js, art/rostock-cancer.js; the output format is read by web/render.mjs.
+// Related:     art/prague.js, art/rostock-cancer.js; the output format is read by shader/light.mjs.
 // === END CONTEXT ===
 
 // ---- noise
 const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
-export function noise(x, y) {
-  const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
-  const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
+/** Smooth noise 0..1; with a period it repeats after that many cells. */
+export function noise(x, y, period = 0) {
+  let i = Math.floor(x), j = Math.floor(y); const f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);
+  let k = i + 1, l = j + 1; if (period) { i %= period; j %= period; k %= period; l %= period; }
+  const a = hash(i, j), b = hash(k, j), c = hash(i, l), d = hash(k, l);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 export const fbm = (x, y, n = 4) => { let s = 0, a = 0.5; for (let i = 0; i < n; i++) { s += a * noise(x, y); x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a /= 2; } return s / (1 - a * 2); };
@@ -131,8 +133,9 @@ export class Relief {
     return a;
   }
 
-  /** worn: [r,g,b] shows through on exposed edges. Returns canvases {color, relief}. */
-  finish({ hollow = 0.05, wide = 14, worn = null, wear = 0, smooth = 1 } = {}) {
+  /** worn: [r,g,b] shows through on exposed edges; crop: pixels to cut off on every side.
+    Returns canvases {color, relief}. */
+  finish({ hollow = 0.05, wide = 14, worn = null, wear = 0, smooth = 1, crop = 0 } = {}) {
     const { w, h, C, A, G } = this, H = smooth ? this.blurred(this.H, smooth) : this.H, N = this.blurred(H, 3), W = this.blurred(H, wide);
     const col = new ImageData(w, h), rel = new ImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -145,7 +148,7 @@ export class Relief {
       col.data[o + 3] = A[k] * 255;
       rel.data[o] = 127.5 - gx / 2 * l * 127.5; rel.data[o + 1] = 127.5 + gy / 2 * l * 127.5; rel.data[o + 2] = G[k] * 255; rel.data[o + 3] = 255;
     }
-    const make = img => { const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(img, 0, 0); return c; };
+    const make = img => { const c = new OffscreenCanvas(w - 2 * crop, h - 2 * crop); c.getContext('2d').putImageData(img, -crop, -crop); return c; };
     return { color: make(col), relief: make(rel) };
   }
 }

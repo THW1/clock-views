@@ -1,5 +1,5 @@
 // === CONTEXT ===
-// Purpose:     Draws the parts of the Prague dial as reliefs: wall, plate, numerals, rings, arms, Sun.
+// Purpose:     Draws the parts of the Prague dial as reliefs: wall, moulding, plate, numerals, rings, arms, Sun.
 // Decisions:   Lines and scales come from the formulas in core/prague.mjs. Numerals and signs are drawn here as pen
 //              strokes after the old forms (4 as a loop, 7 as a peak); no font has them.
 //              Own drawing, measured against photos but not traced: the photos are CC BY-SA, this project is MIT.
@@ -7,7 +7,7 @@
 // Constraints: Browser only; run by build/bake.mjs.
 // Invariants:  U = pixels per plate radius, the same for all parts, so that gold looks equally thick everywhere.
 //              Turning parts are drawn in the position of angle 0 (pointing up; zodiac with 0 degrees Aries up).
-// Related:     web/clock.mjs lists the parts with size and height.
+// Related:     core/scene.mjs lists the parts with size and height.
 // === END CONTEXT ===
 import { Relief, pen, limb, ring, paint, hex, fbm, noise } from './relief.js';
 import { radius, altitudeCircle, halfDay, ECLIPTIC } from '../core/prague.mjs';
@@ -63,22 +63,29 @@ function roman(ctx, text, size) {
   }
 }
 
-export function wall() {                      // covers +-1.7
-  const S = 2200, c = S / 2, k = S / 3.4, R = new Relief(S), stone = hex('#a08f74');
-  R.add(x => x.fillRect(0, 0, S, S), { color: (x, y) => { const n = fbm(x / 130, y / 130, 5), g = noise(x / 1.7, y / 1.7), f = 0.72 + 0.42 * n + 0.1 * g; return [stone[0] * f, stone[1] * f * (0.97 + 0.06 * n), stone[2] * f * 0.96]; }, rough: 7, grain: 22, z: 0 });
-  const H = 232;
-  R.cut(x => { for (let j = 0; j <= S / H; j++) { x.fillRect(0, j * H - 3, S, 6); for (let i = -1; i < 8; i++) x.fillRect(i * 384 + (j % 2) * 192 + 60 * noise(i * 3.3, j * 5.1), j * H, 6, H); } }, 9, 1.6, 0.4);
-  const dark = hex('#6d5f4c'), moulding = (r1, r2, h, b) => R.add(x => ring(x, c, c, r1 * k, r2 * k), { h, bevel: b * k, profile: 'round', color: (x, y) => { const f = 0.75 + 0.5 * fbm(x / 60, y / 60, 5); return dark.map(v => v * f); }, rough: 3, grain: 30 });
-  R.add(x => ring(x, c, c, 1.47 * k, 1.1 * k), { h: 14, bevel: 14, z: 0, level: true, color: (x, y) => dark.map(v => v * (0.75 + 0.5 * fbm(x / 60, y / 60, 5))), rough: 3, grain: 30 });
-  moulding(1.46, 1.39, 22, 0.035); moulding(1.265, 1.2, 20, 0.033);
-  R.cut(x => ring(x, c, c, 1.385 * k, 1.27 * k), 16, 7, 0.2);
-  R.cut(x => { x.lineWidth = 4; for (let i = 0; i < 8; i++) { const a = rad(i * 45 + 16.9); x.beginPath(); x.moveTo(c + 1.17 * k * Math.sin(a), c - 1.17 * k * Math.cos(a)); x.lineTo(c + 1.47 * k * Math.sin(a), c - 1.47 * k * Math.cos(a)); x.stroke(); } }, 7, 1.2, 0.35);
-  for (let i = 0; i < 32; i++) {              // leaves in the hollow of the moulding
-    const a = i * 11.25, f = (x, d) => { x.save(); x.translate(c + 1.327 * k * Math.sin(rad(a)), c - 1.327 * k * Math.cos(rad(a))); x.rotate(rad(a)); x.scale(k, k); d(x); x.restore(); };
-    R.add(x => f(x, x => { for (const [dx, dy, r, t] of [[0, -0.012, 0.03, 0], [-0.038, 0.002, 0.024, -0.6], [0.038, 0.002, 0.024, 0.6], [-0.022, 0.03, 0.02, -1.4], [0.022, 0.03, 0.02, 1.4]]) { x.beginPath(); x.ellipse(dx, dy, r * 0.8, r * 1.25, t, 0, 7); x.fill(); } }), { h: 22, bevel: 18, profile: 'round', color: (x, y) => dark.map(v => v * (0.85 + 0.45 * fbm(x / 40, y / 40))), rough: 2, grain: 16 });
-    R.cut(x => f(x, x => { x.lineWidth = 0.007; x.beginPath(); x.moveTo(0, 0.045); x.lineTo(0, -0.04); x.moveTo(0, 0.03); x.lineTo(-0.05, -0.005); x.moveTo(0, 0.03); x.lineTo(0.05, -0.005); x.stroke(); }), 9, 1.4, 0.3);
+/** Wall of ashlar, repeats every 2.8 plate radii in both directions. */
+export function stone() {
+  const T = 2160, m = 48, S = T + 2 * m, R = new Relief(S), tone = hex('#a08f74'), H = T / 9, B = T / 6;
+  const n = (x, y, f, k) => { let s = 0, a = 0.5; for (; k--; f *= 2, a /= 2) s += a * noise(((x - m) / T + 1) * f, ((y - m) / T + 1) * f, f); return s; };
+  R.add(x => x.fillRect(0, 0, S, S), { color: (x, y) => { const a = n(x, y, 16, 5), f = 0.72 + 0.42 * a + 0.1 * noise(x / 1.7, y / 1.7); return [tone[0] * f, tone[1] * f * (0.97 + 0.06 * a), tone[2] * f * 0.96]; }, z: 0 });
+  for (let k = 0; k < S * S; k++) R.H[k] += 7 * n(k % S, (k / S) | 0, 90, 4);
+  R.cut(x => { for (let j = -1; j <= 9; j++) { x.fillRect(0, m + j * H - 3, S, 6); const row = (j + 9) % 9; for (let i = -1; i <= 6; i++) x.fillRect(m + (i + (row % 2) / 2 + 0.3 * noise(((i + 6) % 6) * 3.3, row * 5.1)) * B, m + j * H, 6, H); } }, 9, 1.6, 0.4);
+  return R.finish({ hollow: 0.06, wide: 16, crop: m });
+}
+
+export function moulding() {
+  const S = 2560, c = S / 2, k = U, R = new Relief(S), dark = hex('#6d5f4c');
+  const old = (x, y) => { const f = 0.75 + 0.5 * fbm(x / 72, y / 72, 5); return dark.map(v => v * f); };
+  R.add(x => ring(x, c, c, 1.47 * k, 1.1 * k), { h: 17, bevel: 17, z: 0, color: old, rough: 3, grain: 36 });
+  for (const [a, b, h, e] of [[1.46, 1.39, 27, 0.035], [1.265, 1.2, 25, 0.033]]) R.add(x => ring(x, c, c, a * k, b * k), { h, bevel: e * k, profile: 'round', color: old, rough: 3, grain: 36 });
+  R.cut(x => ring(x, c, c, 1.385 * k, 1.27 * k), 19, 8, 0.2);
+  R.cut(x => { x.lineWidth = 5; for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(...at(c, 1.17, i * 45 + 16.9)); x.lineTo(...at(c, 1.47, i * 45 + 16.9)); x.stroke(); } }, 8, 1.4, 0.35);
+  for (let i = 0; i < 32; i++) {              // leaves in the hollow
+    const f = (x, d) => upright(x, c, 1.327, i * 11.25, x => { x.scale(k, k); d(x); });
+    R.add(x => f(x, x => { for (const [dx, dy, r, t] of [[0, -0.012, 0.03, 0], [-0.038, 0.002, 0.024, -0.6], [0.038, 0.002, 0.024, 0.6], [-0.022, 0.03, 0.02, -1.4], [0.022, 0.03, 0.02, 1.4]]) { x.beginPath(); x.ellipse(dx, dy, r * 0.8, r * 1.25, t, 0, 7); x.fill(); } }), { h: 27, bevel: 22, profile: 'round', color: (x, y) => dark.map(v => v * (0.85 + 0.45 * fbm(x / 48, y / 48))), rough: 2, grain: 19 });
+    R.cut(x => f(x, x => { x.lineWidth = 0.007; x.beginPath(); x.moveTo(0, 0.045); x.lineTo(0, -0.04); x.moveTo(0, 0.03); x.lineTo(-0.05, -0.005); x.moveTo(0, 0.03); x.lineTo(0.05, -0.005); x.stroke(); }), 11, 1.6, 0.3);
   }
-  return R.finish({ hollow: 0.06, wide: 16, worn: hex('#bba98a'), wear: 0.25 });
+  return R.finish({ hollow: 0.05, wide: 19, worn: hex('#bba98a'), wear: 0.2 });
 }
 
 export function plate() {
@@ -120,7 +127,7 @@ export function numerals() {
 
 export function czechRing() {                 // 24 at the top
   const S = Math.ceil(2.36 * U), c = S / 2, R = new Relief(S);
-  R.add(x => ring(x, c, c, 1.165 * U, 1.018 * U), { h: 8, bevel: 8, color: paint(BLACK, 0.25, 70, 40), z: 0, rough: 1.2, grain: 10 });
+  R.add(x => ring(x, c, c, 1.165 * U, 1.004 * U), { h: 8, bevel: 8, color: paint(BLACK, 0.25, 70, 40), z: 0, rough: 1.2, grain: 10 });
   R.add(x => { ring(x, c, c, 1.165 * U, 1.151 * U); ring(x, c, c, 1.032 * U, 1.018 * U); }, gold(9, 6, 'round'));
   for (let h = 1; h <= 24; h++) R.add(x => upright(x, c, 1.0915, h * 15, x => { const s = 0.088 * U, t = String(h), w = 0.6 * s; [...t].forEach((q, i) => pen(x, DIGIT[+q], (i - t.length / 2) * w, -s / 2, s, { w: 0.15 })); }), gold(13, 8));
   return R.finish({ hollow: 0.04, wide: 8 });
