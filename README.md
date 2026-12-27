@@ -8,6 +8,9 @@ Famous astronomical clocks as running clocks for web pages and the KDE Plasma de
 
     python3 -m http.server          # then open http://localhost:8000
 
+The preview page has sliders for time and date, and a switch "Dim with the day": on, the light goes from morning to lantern;
+off, it stays bright day and night.
+
 ## How the clock follows your time
 
 - The hand shows the time of your computer, in your time zone.

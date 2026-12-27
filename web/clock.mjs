@@ -2,6 +2,7 @@
 // Purpose:     Puts the pieces together: which part lies where for a moment, and where the light comes from.
 // Decisions:   Prague is lit by its own dial's Sun, not by a separate calculation: the real clock hangs on a south
 //              wall, so light, shadow and dial always tell the same story. A lantern takes over at night.
+//              With dimming switched off, both clocks keep the light of DAYLIGHT, a late morning, day and night.
 //              Rostock hangs inside a church: window light that wanders with the hour, a lamp at night.
 // Invariants:  Sizes and heights are in plate radii and must match the canvas sizes in art/prague.js.
 //              Order in the list = order from the wall to the viewer.
@@ -35,6 +36,9 @@ function blend(lamps, sky, ground, shadow) {  // several lamps become one direct
   const w = lamps.map(l => Math.max(...l.color)), d = [0, 1, 2].map(i => lamps.reduce((s, l, k) => s + l.dir[i] * w[k], 0)), n = Math.hypot(...d);
   return { L: d.map(v => v / n), key: [0, 1, 2].map(i => lamps.reduce((s, l) => s + l.color[i], 0)), sky, ground, shadow };
 }
+
+/** Fixed light for "no dimming": use in place of the pose, and of the hour in the church. */
+export const DAYLIGHT = { hand: -25, dec: 0, hour: 10.33 };
 
 export function pragueLight(p) {
   const s = sunOnWall(p), up = s[1], direct = step(0, 0.12, up) * step(0, 0.2, s[2]), day = step(-0.22, 0.12, up), low = step(0.45, 0.02, up);
